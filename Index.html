@@ -226,6 +226,19 @@
       border-top: 1px solid rgba(255,255,255,0.08);
       flex-wrap: wrap;
     }
+    /* Botones solo con icono (deshacer, rehacer, imprimir) */
+    .toolbar-right .btn-icon { gap: 0; padding: 8px 10px; }
+    /* Guardar: solo aparece, flotante, cuando hay cambios sin guardar */
+    .btn-save-float[hidden] { display: none !important; }
+    .btn-save-float {
+      position: fixed; right: 24px; bottom: 24px; z-index: 900;
+      padding: 12px 22px; font-size: var(--fs-md, 15px); border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+      animation: saveIn .18s ease-out;
+    }
+    @keyframes saveIn { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .btn-save-float { animation: none; } }
+    @media print { .btn-save-float { display: none !important; } }
     .toolbar-left {
       display: flex; align-items: center; gap: 10px;
       min-width: 0; flex: 1 1 auto; flex-wrap: wrap;
@@ -1569,14 +1582,14 @@
           <span class="badge-dirty" id="badgeDirty" style="display:none">Sin guardar</span>
         </div>
         <div class="toolbar-right">
-          <button class="btn btn-undo" id="btnUndo" onclick="undo()" title="Deshacer (Ctrl+Z)" disabled><span class="icon" id="iconUndo"></span> Deshacer</button>
-          <button class="btn btn-redo" id="btnRedo" onclick="redo()" title="Rehacer (Ctrl+Shift+Z)" disabled><span class="icon" id="iconRedo"></span> Rehacer</button>
+          <button class="btn btn-undo btn-icon" id="btnUndo" onclick="undo()" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled><span class="icon" id="iconUndo"></span></button>
+          <button class="btn btn-redo btn-icon" id="btnRedo" onclick="redo()" title="Rehacer (Ctrl+Shift+Z)" aria-label="Rehacer" disabled><span class="icon" id="iconRedo"></span></button>
           <button class="btn btn-secondary btn-clear" onclick="clearForm()" title="Vaciar los objetivos del formulario">Limpiar</button>
           <button class="btn btn-print btn-solo-ind" id="btnSoloInd" onclick="toggleSoloIndicadores()" aria-pressed="false" title="Ocultar contenidos, actividades y competencias para evaluar los indicadores"><span class="icon" id="iconSoloInd"></span> Solo indicadores</button>
           <button class="btn btn-print" onclick="copyForSeneca()" title="Copia el programa en un formato que podrá pegar en Séneca la extensión de Chrome"><span class="icon" id="iconCopySeneca"></span> Copiar para Séneca</button>
           <button class="btn btn-print" onclick="importIntoCurrent()" title="Sustituye los ámbitos y objetivos de esta ficha por un programa copiado de Séneca o generado por la IA"><span class="icon" id="iconImportHere"></span> Importar en esta ficha</button>
-          <button class="btn btn-print" onclick="openPrintOptions()"><span class="icon" id="iconPrint"></span> Imprimir</button>
-          <button class="btn btn-primary" id="btnSave" onclick="saveData()"><span class="icon" id="iconSave"></span> Guardar</button>
+          <button class="btn btn-print btn-icon" onclick="openPrintOptions()" title="Imprimir" aria-label="Imprimir"><span class="icon" id="iconPrint"></span></button>
+          <button class="btn btn-primary btn-save-float" id="btnSave" onclick="saveData()" title="Guardar (Ctrl+S)" hidden><span class="icon" id="iconSave"></span> Guardar</button>
         </div>
       </div>
     </div>
@@ -2019,6 +2032,9 @@
       });
       updateThemeButton();
       aplicarSoloIndicadores(leerSoloIndicadores());
+      // Guardar flota sobre la página: fuera de la barra (su desenfoque fijaría la posición a la barra)
+      var btnSave = document.getElementById('btnSave');
+      if (btnSave) document.body.appendChild(btnSave);
       initSessionWatch();
       if (window.matchMedia) {
         var mq = matchMedia('(prefers-color-scheme: dark)');
@@ -3803,6 +3819,8 @@
         badge.style.display = 'none';
         dirty.style.display = 'none';
       }
+      var save = document.getElementById('btnSave');
+      if (save) save.hidden = !(state.view === 'form' && (state.dirty || state.saving));
       updateDraftIndicator();
     }
 
