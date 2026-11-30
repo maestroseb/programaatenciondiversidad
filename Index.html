@@ -765,6 +765,15 @@
       background: var(--verde-acento); border-radius: 2px;
     }
     .section-indicators .section-label::before { background: var(--ambar); }
+    /* Modo «Solo indicadores»: para evaluar, oculta todo lo que no se valora */
+    @media screen {
+      body.solo-indicadores .section-contents,
+      body.solo-indicadores .section-activities,
+      body.solo-indicadores .section-competencias,
+      body.solo-indicadores .area-org,
+      body.solo-indicadores .btn-add-obj { display: none; }
+    }
+    #btnSoloInd[aria-pressed="true"] { background: var(--ambar); color: #fff; border-color: var(--ambar); }
     .section-contents .section-label::before { background: var(--verde-medio); }
     .section-activities .section-label::before { background: var(--azul); }
     .section-header {
@@ -1563,6 +1572,7 @@
           <button class="btn btn-undo" id="btnUndo" onclick="undo()" title="Deshacer (Ctrl+Z)" disabled><span class="icon" id="iconUndo"></span> Deshacer</button>
           <button class="btn btn-redo" id="btnRedo" onclick="redo()" title="Rehacer (Ctrl+Shift+Z)" disabled><span class="icon" id="iconRedo"></span> Rehacer</button>
           <button class="btn btn-secondary btn-clear" onclick="clearForm()" title="Vaciar los objetivos del formulario">Limpiar</button>
+          <button class="btn btn-print btn-solo-ind" id="btnSoloInd" onclick="toggleSoloIndicadores()" aria-pressed="false" title="Ocultar contenidos, actividades y competencias para evaluar los indicadores"><span class="icon" id="iconSoloInd"></span> Solo indicadores</button>
           <button class="btn btn-print" onclick="copyForSeneca()" title="Copia el programa en un formato que podrá pegar en Séneca la extensión de Chrome"><span class="icon" id="iconCopySeneca"></span> Copiar para Séneca</button>
           <button class="btn btn-print" onclick="importIntoCurrent()" title="Sustituye los ámbitos y objetivos de esta ficha por un programa copiado de Séneca o generado por la IA"><span class="icon" id="iconImportHere"></span> Importar en esta ficha</button>
           <button class="btn btn-print" onclick="openPrintOptions()"><span class="icon" id="iconPrint"></span> Imprimir</button>
@@ -2000,6 +2010,7 @@
         iconPrint: 'printer',
         iconCopySeneca: 'copy',
         iconImportHere: 'upload',
+        iconSoloInd: 'check',
         iconSave: 'save'
       };
       Object.keys(iconMap).forEach(function(id) {
@@ -2007,6 +2018,7 @@
         if (el) el.innerHTML = ICONS[iconMap[id]] || '';
       });
       updateThemeButton();
+      aplicarSoloIndicadores(leerSoloIndicadores());
       initSessionWatch();
       if (window.matchMedia) {
         var mq = matchMedia('(prefers-color-scheme: dark)');
@@ -5938,6 +5950,23 @@
       renderFormView();
       markDirty();
       showToast('Ficha creada desde Séneca. Revisa y pulsa Guardar.', 'success', { duration: 6000 });
+    }
+
+    /* ─── Solo indicadores (para evaluar) ─── */
+    // Preferencia de este navegador; si el almacenamiento falla, simplemente no se recuerda
+    function leerSoloIndicadores() {
+      try { return localStorage.getItem('pae_solo_indicadores') === '1'; } catch (e) { return false; }
+    }
+    function aplicarSoloIndicadores(on) {
+      document.body.classList.toggle('solo-indicadores', on);
+      var b = document.getElementById('btnSoloInd');
+      if (b) b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    function toggleSoloIndicadores() {
+      var on = !document.body.classList.contains('solo-indicadores');
+      aplicarSoloIndicadores(on);
+      try { localStorage.setItem('pae_solo_indicadores', on ? '1' : '0'); } catch (e) {}
+      showToast(on ? 'Mostrando solo los indicadores para evaluar' : 'Mostrando el programa completo', 'info');
     }
 
     /* ─── Copiar para Séneca ─── */
