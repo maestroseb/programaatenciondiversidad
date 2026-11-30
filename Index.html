@@ -369,9 +369,7 @@
       .header { padding: 10px 12px; }
       .header h1 { font-size: var(--fs-2xl); }
       /* Barra de acciones compacta: solo iconos salvo Guardar */
-      .toolbar-right .btn-undo, .toolbar-right .btn-redo, .toolbar-right .btn-print { font-size: 0; gap: 0; padding: 8px 10px; }
       .toolbar-right .btn-undo svg, .toolbar-right .btn-redo svg, .toolbar-right .btn-print svg { width: 16px; height: 16px; }
-      .toolbar-right { width: 100%; justify-content: flex-end; }
       /* Indicadores: texto en una línea completa y evaluaciones debajo */
       .list-item.indicator-headers { display: none; }
       .header-row { flex-wrap: wrap; row-gap: 8px; }
@@ -381,9 +379,7 @@
       .section-indicators .list-item { flex-wrap: wrap; row-gap: 6px; }
       .section-indicators .list-textarea { flex: 1 1 calc(100% - 40px); min-width: 0; }
       .section-indicators .eval-group { margin-left: 30px; align-items: center; gap: 4px; }
-      .eval-mobile-label { display: inline; font-size: var(--fs-xs); font-weight: 800; color: var(--gris-500); margin-left: 4px; }
-      .eval-mobile-label:first-child { margin-left: 0; }
-      .section-indicators .list-move-group { margin-left: auto; }
+      .eval-mobile-label { display: inline; font-size: var(--fs-sm); font-weight: 800; color: var(--gris-500); }
     }
 
     /* ─── Cards ─── */
@@ -708,17 +704,14 @@
       border: 1px solid var(--gris-200); border-radius: var(--radio-pill);
     }
     .obj-eval-label {
-      font-size: var(--fs-xs); font-weight: 800; color: var(--gris-500);
+      font-size: var(--fs-sm); font-weight: 800; color: var(--gris-500);
       letter-spacing: 0.06em; line-height: 1;
     }
     .obj-eval-count {
-      font-size: var(--fs-xs); font-weight: 700; color: var(--gris-500);
+      font-size: var(--fs-sm); font-weight: 700; color: var(--gris-500);
       letter-spacing: 0.02em;
     }
-    .eval-select.obj-eval-select {
-      width: auto; min-width: 50px; padding: 3px 6px; margin-top: 0;
-      font-size: var(--fs-xs); border-radius: 6px;
-    }
+    .eval-pick-obj .eval-btn { width: 32px; height: 26px; border-radius: 6px; }
     .obj-body { padding: 18px; display: flex; flex-direction: column; gap: 16px; }
     .obj-body.hidden { display: none; }
     .obj-toggle {
@@ -803,7 +796,7 @@
     }
     .section-legend .eval-tag {
       display: inline-block; padding: 2px 7px; border-radius: 4px;
-      font-weight: 700; font-size: var(--fs-xs); letter-spacing: 0.04em;
+      font-weight: 700; font-size: var(--fs-sm); letter-spacing: 0.04em;
     }
     .section-legend .eval-tag-ni { background: var(--rojo-light); color: var(--rojo-dark); }
     .section-legend .eval-tag-ep { background: var(--ambar-light); color: var(--ambar-dark); }
@@ -825,22 +818,33 @@
       color: var(--c-heading);
       transition: border-color var(--trans-fast), box-shadow var(--trans-fast);
     }
-    .eval-select {
-      width: 58px; padding: 7px 4px; border-radius: var(--radio); border: 1px solid var(--gris-300);
-      font-size: var(--fs-sm); font-family: inherit; font-weight: 700;
-      text-align: center; cursor: pointer; background: var(--gris-0); flex-shrink: 0;
-      letter-spacing: 0.04em;
-      transition: border-color var(--trans-fast);
+    /* Valoración NI · EP · C: tres botones por trimestre (mismo patrón que .informe-level-btn).
+       El activo lleva «✓» además del color. */
+    :root { --eval-btn-w: 34px; --eval-pick-gap: 3px; --eval-pick-w: calc(var(--eval-btn-w) * 3 + var(--eval-pick-gap) * 2); }
+    .eval-pick { display: inline-flex; gap: var(--eval-pick-gap); flex-shrink: 0; }
+    .eval-col { display: flex; align-items: center; gap: 6px; }
+    .eval-btn {
+      width: var(--eval-btn-w); height: 32px; padding: 0 2px;
+      border-radius: 8px; border: 1px solid var(--gris-300);
+      background: var(--gris-0); color: var(--gris-600);
+      font-family: inherit; font-size: var(--fs-sm); font-weight: 800; letter-spacing: 0.02em;
+      cursor: pointer; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center; gap: 1px;
+      transition: background var(--trans-fast), border-color var(--trans-fast), color var(--trans-fast);
     }
-    .eval-select.eval-ni { background: var(--rojo-light); border-color: rgba(220,38,38,.3); color: var(--rojo-dark); }
-    .eval-select.eval-ep { background: var(--ambar-light); border-color: rgba(217,119,6,.3); color: var(--ambar-dark); }
-    .eval-select.eval-c { background: var(--verde-tint-dark); border-color: var(--verde-acento); color: var(--c-heading); }
-    .eval-group { display: flex; gap: 4px; flex-shrink: 0; }
+    .eval-btn:hover { border-color: var(--verde-acento); color: var(--c-heading); background: var(--gris-50); }
+    .eval-btn:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; position: relative; z-index: 1; }
+    .eval-check { display: none; font-size: 12px; line-height: 1; }
+    .eval-btn.is-on .eval-check { display: inline; }
+    .eval-btn-ni.is-on { background: var(--rojo-light); border-color: var(--rojo); color: var(--rojo-dark); box-shadow: inset 0 0 0 1px var(--rojo); }
+    .eval-btn-ep.is-on { background: var(--ambar-light); border-color: var(--ambar); color: var(--ambar-dark); box-shadow: inset 0 0 0 1px var(--ambar); }
+    .eval-btn-c.is-on  { background: var(--verde-tint-dark); border-color: var(--verde-acento); color: var(--c-heading); box-shadow: inset 0 0 0 1px var(--verde-acento); }
+    .eval-group { display: flex; gap: 10px; flex-shrink: 0; }
     .section-indicators .list-item { align-items: center; }
     .section-indicators .list-item > .list-num { align-self: flex-start; margin-top: 4px; }
     .indicator-headers { margin-bottom: 2px; align-items: flex-end !important; }
     .indicator-headers .list-num { margin-top: 0; height: 0; padding: 0; border: 0; }
-    .eval-label { font-size: var(--fs-xs); font-weight: 700; color: var(--gris-500); text-align: center; letter-spacing: 0.04em; }
+    .eval-label { width: var(--eval-pick-w); font-size: var(--fs-sm); font-weight: 700; color: var(--gris-500); text-align: center; letter-spacing: 0.04em; }
     .btn-remove-item {
       width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--gris-200);
       background: var(--gris-0); color: var(--gris-500); cursor: pointer;
@@ -1113,8 +1117,6 @@
       color: #fff;
       transform: translateY(-1px);
     }
-    /* "Limpiar" es destructivo: se distingue al pasar el ratón */
-    .btn-clear:hover:not(:disabled) { background: rgba(220,38,38,.28); border-color: rgba(252,165,165,.6); }
 
     /* Botón secundario para fondos claros (modales, vista de impresión) */
     .btn-ghost {
@@ -1144,29 +1146,6 @@
       background: rgba(255,255,255,0.14);
       color: rgba(255,255,255,0.5);
       box-shadow: none;
-    }
-
-    /* ─── Status badges (in header toolbar, dark bg) ─── */
-    .badge-draft {
-      background: rgba(255,255,255,0.08);
-      color: rgba(255,255,255,0.85);
-      border: 1px solid rgba(255,255,255,0.14);
-      padding: 5px 11px; border-radius: var(--radio-pill);
-      font-size: var(--fs-sm); font-weight: 600;
-      letter-spacing: 0.02em;
-      white-space: nowrap;
-      display: inline-flex; align-items: center; gap: 6px;
-    }
-    .badge-draft .icon { color: rgba(255,255,255,0.7); }
-    .badge-draft .icon svg { width: 13px; height: 13px; }
-    .badge-dirty {
-      background: var(--ambar-light); color: var(--ambar-dark);
-      border: 1px solid rgba(217,119,6,.4);
-      padding: 4px 11px; border-radius: var(--radio-pill);
-      font-size: var(--fs-xs); font-weight: 700;
-      letter-spacing: 0.06em; text-transform: uppercase;
-      white-space: nowrap;
-      display: inline-flex; align-items: center;
     }
 
     /* ─── Toast ─── */
@@ -1462,13 +1441,10 @@
       background: var(--c-ctrl-bg-hover); border-color: transparent; color: var(--gris-900); transform: none;
     }
     .year-select { color: var(--c-ctrl-text); }
-    .btn-clear:hover:not(:disabled) { background: var(--danger-bg); border-color: var(--danger-border); color: var(--rojo); }
     .student-badge { background: var(--verde-tint); border: 1px solid transparent; }
     .student-badge .icon { color: var(--c-accent); }
     .student-badge .name { color: var(--c-heading); }
     .badge-course { background: var(--gris-0); border-color: var(--gris-200); color: var(--c-accent); }
-    .badge-draft { background: var(--c-ctrl-bg); color: var(--gris-600); border-color: transparent; }
-    .badge-dirty { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
 
     /* Botón principal */
     .btn-primary { background: var(--verde-medio); color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 4px 12px -4px rgba(45,106,79,.55); }
@@ -1526,6 +1502,152 @@
     .obj-num { background: var(--verde-tint); color: var(--c-accent); }
     :root[data-theme="dark"] .side-nav a.nav-area { color: color-mix(in srgb, var(--area-color) 55%, #fff); }
 
+    /* ═══════════════════════════════════════════
+       FASE 1 DE USABILIDAD — barra de la ficha en una fila, estado de guardado,
+       menús «Más» / «Importar ▾» / «⋯» y diálogo «¿Guardar antes de salir?»
+    ═══════════════════════════════════════════ */
+    .sr-only {
+      position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+    }
+    /* En la ficha, el título largo se oculta (sigue disponible para lectores de pantalla) */
+    body.vista-ficha .brand-text {
+      position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+      clip: rect(0 0 0 0); white-space: nowrap;
+    }
+    body.vista-ficha .header-row { gap: 10px; }
+    .header-row > .header-toolbar {
+      margin-top: 0; padding-top: 0; border-top: none;
+      flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; gap: 10px;
+    }
+    .header-row > .header-toolbar .toolbar-left { flex: 1 1 auto; flex-wrap: nowrap; gap: 8px; }
+    .header-row > .header-toolbar .toolbar-right { flex-wrap: nowrap; }
+    .student-badge { flex: 0 1 auto; }
+    .header-tools { margin-left: auto; }
+
+    /* Estado de guardado */
+    .save-state {
+      display: inline-flex; align-items: center; gap: 6px; min-width: 0;
+      font-size: var(--fs-sm); font-weight: 700; color: var(--gris-600);
+      white-space: nowrap; margin-right: 4px; cursor: default;
+    }
+    .save-state .save-text { overflow: hidden; text-overflow: ellipsis; }
+    .save-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--verde-acento); flex-shrink: 0; }
+    .save-state:not([data-mode]) .save-dot, .save-state[data-mode=""] .save-dot { display: none; }
+    .save-state[data-mode="dirty"] { color: var(--warn-text); }
+    .save-state[data-mode="dirty"] .save-dot { background: var(--ambar); }
+    .save-state[data-mode="saving"] .save-dot { background: var(--azul); animation: savePulse 1s ease-in-out infinite alternate; }
+    @keyframes savePulse { from { opacity: .35; } to { opacity: 1; } }
+
+    /* Botón «Más» */
+    .btn-more .icon-more { display: none; }
+    .btn-more .icon-chevron svg { width: 12px; height: 12px; }
+    .btn-more[aria-expanded="true"], .btn-import[aria-expanded="true"], .btn-student-more[aria-expanded="true"] {
+      background: var(--c-ctrl-bg-hover); color: var(--gris-900);
+    }
+
+    /* Menús desplegables */
+    .menu-pop {
+      position: fixed; z-index: 950; min-width: 240px; max-width: calc(100vw - 16px);
+      background: var(--gris-0); border: 1px solid var(--gris-200); border-radius: 12px;
+      box-shadow: var(--sombra-lg); padding: 6px;
+      animation: popIn .12s ease;
+    }
+    .menu-item {
+      display: flex; width: 100%; align-items: flex-start; gap: 10px;
+      border: none; background: transparent; border-radius: 8px;
+      padding: 9px 10px; min-height: 40px; cursor: pointer;
+      font-family: inherit; font-size: var(--fs-md); text-align: left; color: var(--gris-700);
+    }
+    .menu-item > .icon { margin-top: 2px; color: var(--gris-500); }
+    .menu-item > .icon svg { width: 16px; height: 16px; }
+    .menu-item:hover, .menu-item:focus { background: var(--gris-100); outline: none; }
+    .menu-item:focus-visible { outline: 2px solid var(--c-focus); outline-offset: -2px; }
+    .menu-item-text { display: flex; flex-direction: column; min-width: 0; }
+    .menu-item-label { font-weight: 700; color: var(--c-heading); line-height: 1.35; }
+    .menu-item-desc { font-size: var(--fs-sm); font-weight: 500; color: var(--gris-500); line-height: 1.35; margin-top: 1px; }
+    .menu-item-danger .menu-item-label, .menu-item-danger > .icon { color: var(--rojo-dark); }
+    .menu-item-danger:hover, .menu-item-danger:focus { background: var(--rojo-light); }
+    .menu-sep { height: 1px; background: var(--gris-200); margin: 4px 2px; }
+
+    /* Lista de alumnos: «Importar ▾» secundario junto al único botón principal */
+    .btn-import {
+      background: var(--gris-0); border: 1px solid var(--gris-300); color: var(--gris-700);
+      border-radius: var(--radio-pill); padding: 8px 14px; cursor: pointer;
+      font-size: var(--fs-md); font-weight: 600; font-family: inherit;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: background var(--trans-fast), border-color var(--trans-fast);
+    }
+    .btn-import:hover { background: var(--gris-100); border-color: var(--gris-400); color: var(--gris-900); }
+    .btn-import .icon svg { width: 14px; height: 14px; }
+    .student-list-actions .btn-new, .student-list-actions .btn-import { min-height: 40px; }
+    .btn-student-more { color: var(--gris-500); border-radius: 8px; }
+    .btn-student-more svg { width: 16px; height: 16px; }
+    .btn-student-more:hover { background: var(--gris-100); color: var(--gris-900); }
+
+    /* Diálogo «¿Guardar antes de salir?» */
+    .modal-box-leave { max-width: 540px; }
+    .modal-btn-text-danger { background: transparent; color: var(--rojo-dark); border-color: transparent; margin-right: auto; }
+    .modal-btn-text-danger:hover { background: var(--rojo-light); }
+    .modal-btn .icon svg { width: 15px; height: 15px; }
+    @media (max-width: 480px) {
+      .modal-actions-leave { flex-direction: column-reverse; align-items: stretch; }
+      .modal-actions-leave .modal-btn { justify-content: center; min-height: 44px; margin-right: 0; }
+    }
+
+    /* Anchos intermedios: «Solo indicadores» solo con icono */
+    @media (max-width: 1180px) {
+      body.vista-ficha .btn-solo-ind .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      body.vista-ficha .btn-solo-ind { gap: 0; padding: 8px 10px; }
+      body.vista-ficha .year-select { max-width: 150px; }
+    }
+    /* Tableta y móvil: dos filas compactas (alumno arriba; estado y acciones abajo) */
+    @media (max-width: 1040px) {
+      body.vista-ficha .header-row { flex-wrap: wrap; row-gap: 8px; }
+      body.vista-ficha .header-toolbar { display: contents !important; }
+      body.vista-ficha .header-row .toolbar-left { order: 1; flex: 1 1 0; min-width: 0; }
+      body.vista-ficha .header-row .header-tools { order: 2; margin-left: 0; }
+      body.vista-ficha .header-row .toolbar-right { order: 3; flex: 1 1 100%; width: 100%; justify-content: flex-end; margin-left: 0; }
+      body.vista-ficha .save-state { margin-right: auto; flex: 1 1 auto; }
+      body.vista-ficha .btn-solo-ind .btn-label { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+      body.vista-ficha .btn-solo-ind { gap: 6px; padding: 8px 14px; }
+    }
+    @media (max-width: 600px) {
+      body.vista-ficha .header-brand { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); }
+      body.vista-ficha .year-select { display: none !important; }
+      body.vista-ficha .header .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      body.vista-ficha .btn-back, body.vista-ficha .btn-settings,
+      body.vista-ficha .toolbar-right .btn {
+        min-width: 44px; min-height: 44px; justify-content: center; padding: 0 10px; gap: 0;
+      }
+      body.vista-ficha .toolbar-right { gap: 6px; }
+      body.vista-ficha .student-badge { min-height: 44px; padding: 6px 10px; gap: 8px; }
+      body.vista-ficha .student-badge .icon { display: none; }
+      body.vista-ficha .student-badge .badge-course { display: none; }
+      .btn-more .icon-more { display: inline-flex; }
+      .btn-more .icon-more svg { width: 18px; height: 18px; }
+      .btn-more .icon-chevron { display: none; }
+      .student-list-header { flex-wrap: wrap; gap: 10px; }
+      .student-list-actions .btn-new, .student-list-actions .btn-import { min-height: 44px; }
+      .btn-student-more { width: 44px; height: 44px; }
+      .menu-item { min-height: 44px; }
+      /* Valoración: cada trimestre en su fila, botones a lo ancho y de 44 px */
+      .obj-body, .section { padding: 12px; }
+      .section-indicators .eval-group { margin-left: 0; flex: 1 1 160px; min-width: 0; flex-direction: column; align-items: stretch; gap: 6px; }
+      .eval-col { width: 100%; }
+      .eval-mobile-label { width: 24px; flex-shrink: 0; }
+      .eval-col .eval-pick { flex: 1 1 auto; min-width: 0; }
+      .eval-col .eval-btn, .eval-pick-obj .eval-btn { flex: 1 1 0; width: auto; min-width: 44px; height: 44px; font-size: var(--fs-md); }
+      .section-indicators .list-move-group { align-self: center; }
+      .section-indicators .btn-remove-item { align-self: center; margin-top: 0; }
+      /* Cabecera del objetivo: acciones arriba y valoración global a todo el ancho */
+      .obj-header { flex-wrap: wrap; row-gap: 4px; }
+      .obj-header > .obj-actions { order: -1; width: 100%; justify-content: flex-end; }
+      .obj-eval-row { flex-direction: column; gap: 6px; }
+      .obj-eval-item { width: 100%; border-radius: var(--radio); padding: 4px 8px; }
+      .obj-eval-item .eval-pick { flex: 1 1 auto; }
+    }
+
     /* Aviso de sesión caducada / sin conexión */
     .session-banner {
       position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 1000;
@@ -1559,40 +1681,38 @@
     <div class="header-inner">
       <div class="header-row">
         <div class="header-brand">
-          <span class="brand-mark" aria-hidden="true">PA</span>
+          <span class="brand-mark" aria-hidden="true" title="Programas de Atención a la Diversidad">PA</span>
           <div class="brand-text">
           <h1>Programas de Atención a la Diversidad</h1>
           <div class="subtitle">Gestión de programas individualizados</div>
           </div>
         </div>
+        <!-- Barra de la ficha: una sola fila en escritorio (en móvil, dos filas compactas) -->
+        <div class="header-toolbar" id="formToolbar" style="display:none">
+          <div class="toolbar-left">
+            <button class="btn-back" id="btnBack" style="display:none" onclick="goBack()" title="Volver a la lista de alumnos"><span class="icon" id="iconBack"></span> <span class="btn-label">Alumnos</span></button>
+            <div class="student-badge" id="studentBadge">
+              <span class="icon icon-18" id="iconBadge"></span>
+              <span class="name" id="badgeName"></span>
+              <span class="badge-course" id="badgeCourse"></span>
+            </div>
+          </div>
+          <div class="toolbar-right">
+            <!-- Estado de guardado: «Guardando…», «Guardado a las HH:MM» o «Sin guardar · copia local» -->
+            <span class="save-state" id="saveState" role="status" aria-live="polite"><span class="save-dot" aria-hidden="true"></span><span class="save-text" id="saveStateText"></span></span>
+            <button class="btn btn-undo btn-icon" id="btnUndo" onclick="undo()" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled><span class="icon" id="iconUndo"></span></button>
+            <button class="btn btn-redo btn-icon" id="btnRedo" onclick="redo()" title="Rehacer (Ctrl+Shift+Z)" aria-label="Rehacer" disabled><span class="icon" id="iconRedo"></span></button>
+            <button class="btn btn-print btn-solo-ind" id="btnSoloInd" onclick="toggleSoloIndicadores()" aria-pressed="false" title="Ocultar contenidos, actividades y competencias para evaluar los indicadores"><span class="icon" id="iconSoloInd"></span> <span class="btn-label">Solo indicadores</span></button>
+            <button class="btn btn-print btn-more" id="btnMasFicha" type="button" aria-haspopup="menu" aria-expanded="false" title="Más acciones" onclick="openFichaMenu(this)" onkeydown="menuButtonKey(event, openFichaMenu)"><span class="icon icon-more" id="iconMore"></span><span class="btn-label">Más</span><span class="icon icon-chevron" id="iconMoreChevron"></span></button>
+          </div>
+        </div>
         <div class="header-tools">
-          <button class="btn-back" id="btnBack" style="display:none" onclick="goBack()"><span class="icon" id="iconBack"></span> Alumnos</button>
-          <select class="year-select" id="yearSelect" onchange="onYearChange()" title="Curso académico activo" style="display:none"></select>
+          <select class="year-select" id="yearSelect" onchange="onYearChange()" title="Curso académico activo" aria-label="Curso académico activo" style="display:none"></select>
           <button class="btn-settings" id="btnTheme" onclick="cycleTheme()" title="Tema: automático" aria-label="Cambiar tema claro/oscuro"><span class="icon" id="iconTheme"></span></button>
           <button class="btn-settings" onclick="openSettings()" title="Ajustes del centro" aria-label="Ajustes del centro"><span class="icon" id="iconSettings"></span></button>
         </div>
       </div>
-      <div class="header-toolbar" id="formToolbar" style="display:none">
-        <div class="toolbar-left">
-          <div class="student-badge" id="studentBadge">
-            <span class="icon icon-18" id="iconBadge"></span>
-            <span class="name" id="badgeName"></span>
-            <span class="badge-course" id="badgeCourse"></span>
-          </div>
-          <span class="badge-draft" id="badgeDraft" style="display:none" title="Guardado localmente en este navegador"></span>
-          <span class="badge-dirty" id="badgeDirty" style="display:none">Sin guardar</span>
-        </div>
-        <div class="toolbar-right">
-          <button class="btn btn-undo btn-icon" id="btnUndo" onclick="undo()" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled><span class="icon" id="iconUndo"></span></button>
-          <button class="btn btn-redo btn-icon" id="btnRedo" onclick="redo()" title="Rehacer (Ctrl+Shift+Z)" aria-label="Rehacer" disabled><span class="icon" id="iconRedo"></span></button>
-          <button class="btn btn-secondary btn-clear" onclick="clearForm()" title="Vaciar los objetivos del formulario">Limpiar</button>
-          <button class="btn btn-print btn-solo-ind" id="btnSoloInd" onclick="toggleSoloIndicadores()" aria-pressed="false" title="Ocultar contenidos, actividades y competencias para evaluar los indicadores"><span class="icon" id="iconSoloInd"></span> Solo indicadores</button>
-          <button class="btn btn-print" onclick="copyForSeneca()" title="Copia el programa en un formato que podrá pegar en Séneca la extensión de Chrome"><span class="icon" id="iconCopySeneca"></span> Copiar para Séneca</button>
-          <button class="btn btn-print" onclick="importIntoCurrent()" title="Sustituye los ámbitos y objetivos de esta ficha por un programa copiado de Séneca o generado por la IA"><span class="icon" id="iconImportHere"></span> Importar en esta ficha</button>
-          <button class="btn btn-print btn-icon" onclick="openPrintOptions()" title="Imprimir" aria-label="Imprimir"><span class="icon" id="iconPrint"></span></button>
-          <button class="btn btn-primary btn-save-float" id="btnSave" onclick="saveData()" title="Guardar (Ctrl+S)" hidden><span class="icon" id="iconSave"></span> Guardar</button>
-        </div>
-      </div>
+      <button class="btn btn-primary btn-save-float" id="btnSave" onclick="saveData()" title="Guardar (Ctrl+S)" hidden><span class="icon" id="iconSave"></span> Guardar</button>
     </div>
   </div>
 
@@ -1633,6 +1753,7 @@
       moon:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
       monitor:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
       arrowUp:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>',
+      more:      '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
       arrowDown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>'
     };
     function svgIcon(name) {
@@ -1972,17 +2093,43 @@
       try { return new Date(ts).toLocaleDateString(); } catch (e) { return ''; }
     }
 
+    // La copia local se integra en el estado de guardado de la barra («Sin guardar · copia local»)
     function updateDraftIndicator() {
-      var el = document.getElementById('badgeDraft');
-      if (!el) return;
-      if (state.view !== 'form' || !draftLastSavedAt) {
-        el.style.display = 'none';
-        return;
-      }
-      el.style.display = '';
-      el.innerHTML = svgIcon('save') + ' Borrador local · ' + escHtml(formatDraftAge(draftLastSavedAt));
+      updateSaveState();
     }
-    setInterval(updateDraftIndicator, 15000);
+
+    function horaCorta(ts) {
+      var d = new Date(ts);
+      return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    }
+
+    // Estado de guardado visible (role="status"): «Guardando…» → «Guardado a las HH:MM» →
+    // «Sin guardar · copia local». Solo se toca el DOM si cambia, para no repetir el anuncio.
+    function updateSaveState() {
+      var el = document.getElementById('saveState');
+      var txt = document.getElementById('saveStateText');
+      if (!el || !txt) return;
+      var mode = '', text = '', tip = '';
+      if (state.view === 'form') {
+        if (state.saving) {
+          mode = 'saving'; text = 'Guardando…'; tip = 'Enviando los cambios a Google Sheets';
+        } else if (state.dirty) {
+          mode = 'dirty';
+          if (hasLocalStorage && draftLastSavedAt) {
+            text = 'Sin guardar · copia local';
+            tip = 'Los cambios aún no están en Google Sheets; hay una copia de seguridad en este navegador';
+          } else {
+            text = 'Sin guardar';
+            tip = 'Los cambios aún no están en Google Sheets';
+          }
+        } else if (state.lastSavedAt) {
+          mode = 'saved'; text = 'Guardado a las ' + horaCorta(state.lastSavedAt); tip = 'Todos los cambios están en Google Sheets';
+        }
+      }
+      if (el.getAttribute('data-mode') !== mode) el.setAttribute('data-mode', mode);
+      if (txt.textContent !== text) txt.textContent = text;
+      if (el.title !== tip) el.title = tip;
+    }
 
     async function offerDraftRecovery(name) {
       var draft = readDraft(name);
@@ -2021,10 +2168,9 @@
         iconBadge: 'user',
         iconUndo: 'undo',
         iconRedo: 'redo',
-        iconPrint: 'printer',
-        iconCopySeneca: 'copy',
-        iconImportHere: 'upload',
         iconSoloInd: 'check',
+        iconMore: 'more',
+        iconMoreChevron: 'chevronDown',
         iconSave: 'save'
       };
       Object.keys(iconMap).forEach(function(id) {
@@ -2313,7 +2459,7 @@
       var newId = sel.value;
       if (newId === state.activeYearId) return;
       if (state.dirty) {
-        var ok = await confirmDialog('Tienes cambios sin guardar. Si cambias de curso académico, se perderán.', { title: 'Cambios sin guardar', confirmText: 'Descartar y cambiar', cancelText: 'Seguir editando', danger: true });
+        var ok = await confirmLeave();
         if (!ok) {
           sel.value = state.activeYearId;
           return;
@@ -2366,9 +2512,17 @@
     /* ═══════════════════════════════════════════
        RENDER: Student List
     ═══════════════════════════════════════════ */
+    // Muestra u oculta la barra de la ficha. En la ficha, la cabecera ocupa una sola fila
+    // (el título largo solo se ve en la lista de alumnos).
+    function mostrarBarraFicha(on) {
+      closeMenu();
+      document.getElementById('btnBack').style.display = on ? '' : 'none';
+      document.getElementById('formToolbar').style.display = on ? 'flex' : 'none';
+      document.body.classList.toggle('vista-ficha', on);
+    }
+
     function renderListView(loadingHtml) {
-      document.getElementById('btnBack').style.display = 'none';
-      document.getElementById('formToolbar').style.display = 'none';
+      mostrarBarraFicha(false);
       document.getElementById('content').className = 'content';
 
       if (loadingHtml) {
@@ -2380,9 +2534,9 @@
       html += '<div class="student-list-header">';
       html += '<h2>' + svgIcon('clipboard') + ' Alumnos <span class="count">(' + state.students.length + ')</span></h2>';
       html += '<div class="student-list-actions">';
-      html += '<button class="btn-new" onclick="pickSenecaPdf()" title="Crear la ficha a partir del PDF del Programa Específico generado por Séneca">' + svgIcon('upload') + ' Importar PDF Séneca</button>';
-      html += '<button class="btn-new" onclick="importFromAi()" title="Crear una ficha pegando un programa copiado de Séneca (con la extensión) o generado por la IA">' + svgIcon('upload') + ' Importar</button>';
-      html += '<button class="btn-new" onclick="newStudent()">' + svgIcon('plus') + ' Nuevo alumno</button>';
+      // Un único botón principal; las importaciones van en «Importar ▾»
+      html += '<button type="button" class="btn-import" id="btnImportar" aria-haspopup="menu" aria-expanded="false" title="Crear una ficha desde el PDF de Séneca o desde un programa pegado" onclick="openImportMenu(this)" onkeydown="menuButtonKey(event, openImportMenu)">' + svgIcon('upload') + ' Importar ' + svgIcon('chevronDown') + '</button>';
+      html += '<button type="button" class="btn-new" onclick="newStudent()">' + svgIcon('plus') + ' Nuevo alumno</button>';
       html += '</div>';
       html += '</div>';
       html += '<div class="student-list-body">';
@@ -2464,7 +2618,7 @@
       let html = '';
       list.forEach(function(s) {
         var nameArg = jsArg(s.name);
-        html += '<div class="student-item" role="button" tabindex="0" onclick="selectStudent(' + nameArg + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();selectStudent(' + nameArg + ')}">';
+        html += '<div class="student-item" role="button" tabindex="0" onclick="selectStudent(' + nameArg + ')" onkeydown="if(event.target===this&&(event.key===\'Enter\'||event.key===\' \')){event.preventDefault();selectStudent(' + nameArg + ')}">';
         html += '<div class="student-main"><span class="student-avatar" aria-hidden="true">' + escHtml(initialsOf(s.name)) + '</span>';
         html += '<div class="student-text"><div class="name">' + escHtml(s.name) + '</div>';
         var sUnidad = unidadOf(s);
@@ -2477,8 +2631,8 @@
         html += '</div></div></div>';
         html += '<div class="student-item-actions">';
         html += '<span class="program-badge">PE</span>';
-        html += '<button class="btn-student-action btn-duplicate-student" title="Duplicar alumno" aria-label="Duplicar alumno" onclick="event.stopPropagation();confirmDuplicateStudent(' + nameArg + ')">' + ICONS.copy + '</button>';
-        html += '<button class="btn-student-action btn-delete-student" title="Eliminar alumno" aria-label="Eliminar alumno" onclick="event.stopPropagation();confirmDeleteStudent(' + nameArg + ')">' + ICONS.trash + '</button>';
+        // Duplicar y eliminar, en el menú «⋯» (lejos de la zona que abre la ficha)
+        html += '<button type="button" class="btn-student-action btn-student-more" data-name="' + escAttr(s.name) + '" aria-haspopup="menu" aria-expanded="false" aria-label="' + escAttr('Más acciones para ' + s.name) + '" title="Duplicar, eliminar…" onclick="event.stopPropagation();openStudentMenu(this)" onkeydown="menuButtonKey(event, openStudentMenu)">' + ICONS.more + '</button>';
         html += '</div>';
         html += '</div>';
       });
@@ -2715,9 +2869,10 @@
     }
 
     async function selectStudent(name) {
-      if (state.dirty && !(await confirmDialog('Tienes cambios sin guardar. Si continúas, se perderán.', { title: 'Cambios sin guardar', confirmText: 'Descartar y continuar', cancelText: 'Seguir editando', danger: true }))) return;
+      if (!(await confirmLeave())) return;
       flushDraftTimer();
       draftLastSavedAt = null;
+      state.lastSavedAt = null;
       undoStack = [];
       redoStack = [];
       lastCoalescedPushAt = 0;
@@ -2726,8 +2881,7 @@
       state.selectedStudent = name;
       state.isNew = false;
       state.dirty = false;
-      document.getElementById('btnBack').style.display = '';
-      document.getElementById('formToolbar').style.display = 'flex';
+      mostrarBarraFicha(true);
 
       var key = studentCacheKey(name);
       var cached = studentCache[key];
@@ -2788,11 +2942,12 @@
     }
 
     async function newStudent(opts) {
-      if (state.dirty && !(await confirmDialog('Tienes cambios sin guardar. Si continúas, se perderán.', { title: 'Cambios sin guardar', confirmText: 'Descartar y continuar', cancelText: 'Seguir editando', danger: true }))) return;
+      if (!(await confirmLeave())) return;
       stopPresence();
       navSeq++;
       flushDraftTimer();
       draftLastSavedAt = null;
+      state.lastSavedAt = null;
       undoStack = [];
       redoStack = [];
       lastCoalescedPushAt = 0;
@@ -2827,7 +2982,7 @@
     }
 
     async function goBack() {
-      if (state.dirty && !(await confirmDialog('Tienes cambios sin guardar. Si vuelves a la lista, se perderán.', { title: 'Cambios sin guardar', confirmText: 'Descartar y volver', cancelText: 'Seguir editando', danger: true }))) return;
+      if (!(await confirmLeave())) return;
       state.dirty = false;
       stopPresence();
       loadStudentList();
@@ -2919,8 +3074,7 @@
        RENDER: Form View
     ═══════════════════════════════════════════ */
     function renderFormView() {
-      document.getElementById('btnBack').style.display = '';
-      document.getElementById('formToolbar').style.display = 'flex';
+      mostrarBarraFicha(true);
       var contentEl = document.getElementById('content');
       contentEl.className = 'content-with-nav';
       updateBadge();
@@ -3316,6 +3470,7 @@
       html += '<span><span class="eval-tag eval-tag-ni">NI</span> No iniciado</span>';
       html += '<span><span class="eval-tag eval-tag-ep">EP</span> En proceso</span>';
       html += '<span><span class="eval-tag eval-tag-c">C</span> Conseguido</span>';
+      html += '<span class="section-legend-hint">Pulsa otra vez para quitarla</span>';
       html += '</div>';
       html += '</div>';
       html += renderDynamicList(obj.id, 'indicators', obj.indicators, 'Ej: Mantiene la atención durante 10-15 min...');
@@ -3349,14 +3504,14 @@
       if (isIndicator && items.length > 0) {
         var hasOne = items.length <= 1;
         // Espejo de la estructura de un .list-item para alinear las cabeceras
-        // exactamente sobre los selects, independientemente de los botones a la derecha.
+        // exactamente sobre los botones NI · EP · C, independientemente de los botones a la derecha.
         html += '<div class="list-item indicator-headers">';
         html += '<span class="list-num" aria-hidden="true" style="visibility:hidden">0</span>';
         html += '<span style="flex:1"></span>';
         html += '<div class="eval-group" style="margin-top:0">';
-        html += '<span class="eval-label" style="width:58px">1T</span>';
-        html += '<span class="eval-label" style="width:58px">2T</span>';
-        html += '<span class="eval-label" style="width:58px">3T</span>';
+        html += '<span class="eval-label">1T</span>';
+        html += '<span class="eval-label">2T</span>';
+        html += '<span class="eval-label">3T</span>';
         html += '</div>';
         html += '<span class="list-move-group" aria-hidden="true" style="visibility:hidden;width:24px;height:0;margin:0;flex-shrink:0"></span>';
         if (!hasOne) html += '<span aria-hidden="true" style="width:28px;flex-shrink:0"></span>';
@@ -3382,8 +3537,10 @@
         html += '<div class="eval-group">';
         ['1T', '2T', '3T'].forEach(function(t) {
           // La etiqueta del trimestre solo se ve en móvil (en escritorio hay cabeceras de columna)
+          html += '<div class="eval-col">';
           html += '<span class="eval-mobile-label" aria-hidden="true">' + t + '</span>';
-          html += renderEvalSelect(objId, item.id, t, item['eval' + t] || '');
+          html += renderEvalButtons(objId, item.id, t, item['eval' + t] || '', idx + 1);
+          html += '</div>';
         });
         html += '</div>';
       }
@@ -3555,7 +3712,7 @@
         var doneCount = obj.indicators ? obj.indicators.filter(function(i) { return (i[key] || '').trim(); }).length : 0;
         html += '<div class="obj-eval-item">';
         html += '<span class="obj-eval-label">' + t + '</span>';
-        html += renderObjEvalSelect(obj.id, t, value);
+        html += renderObjEvalPick(obj.id, t, value);
         if (total > 0) {
           html += '<span class="obj-eval-count" title="Indicadores evaluados">' + doneCount + '/' + total + '</span>';
         }
@@ -3565,66 +3722,105 @@
       return html;
     }
 
-    function renderObjEvalSelect(objId, trimester, value) {
-      var cls = 'eval-select obj-eval-select';
-      if (value === 'NI') cls += ' eval-ni';
-      else if (value === 'EP') cls += ' eval-ep';
-      else if (value === 'C') cls += ' eval-c';
-      var html = '<select class="' + cls + '" onchange="updateObjEval(\'' + objId + '\',\'' + trimester + '\',this)" onclick="event.stopPropagation()">';
-      html += '<option value=""' + (!value ? ' selected' : '') + '>—</option>';
-      html += '<option value="NI"' + (value === 'NI' ? ' selected' : '') + '>NI</option>';
-      html += '<option value="EP"' + (value === 'EP' ? ' selected' : '') + '>EP</option>';
-      html += '<option value="C"' + (value === 'C' ? ' selected' : '') + '>C</option>';
-      html += '</select>';
+    /* ─── Valoración con botones NI · EP · C (un clic; volver a pulsar el activo la quita) ─── */
+    var EVAL_LEVELS = [
+      { key: 'NI', label: 'No iniciado' },
+      { key: 'EP', label: 'En proceso' },
+      { key: 'C',  label: 'Conseguido' }
+    ];
+
+    // groupAttrs: atributos del grupo (data-*); onclickFor(level) devuelve el JS de cada botón
+    function renderEvalPick(groupLabel, groupAttrs, value, onclickFor, extraClass) {
+      var html = '<div class="eval-pick' + (extraClass ? ' ' + extraClass : '') + '" role="group" aria-label="' + escAttr(groupLabel) + '" ' + groupAttrs + '>';
+      EVAL_LEVELS.forEach(function(lv) {
+        var on = value === lv.key;
+        html += '<button type="button" class="eval-btn eval-btn-' + lv.key.toLowerCase() + (on ? ' is-on' : '') + '"'
+             + ' data-level="' + lv.key + '" aria-pressed="' + on + '"'
+             + ' aria-label="' + lv.key + ' (' + lv.label + ')" title="' + lv.label + (on ? ' · pulsa otra vez para quitarlo' : '') + '"'
+             + ' onclick="' + onclickFor(lv.key) + '">'
+             + '<span class="eval-check" aria-hidden="true">✓</span>' + lv.key + '</button>';
+      });
+      html += '</div>';
       return html;
     }
 
-    function updateObjEval(objId, trimester, selectEl) {
+    // Actualiza los botones de un grupo sin redibujar el formulario (conserva el foco)
+    function paintEvalPick(group, value) {
+      if (!group) return;
+      group.querySelectorAll('.eval-btn').forEach(function(btn) {
+        var lv = btn.getAttribute('data-level');
+        var on = lv === value;
+        btn.classList.toggle('is-on', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        var info = EVAL_LEVELS.find(function(x) { return x.key === lv; });
+        btn.title = (info ? info.label : lv) + (on ? ' · pulsa otra vez para quitarlo' : '');
+      });
+    }
+
+    function renderObjEvalPick(objId, trimester, value) {
+      return renderEvalPick('Valoración ' + trimester + ' del objetivo', 'data-objeval="' + objId + '|' + trimester + '"', value, function(lv) {
+        return 'updateObjEval(\'' + objId + '\',\'' + trimester + '\',\'' + lv + '\')';
+      }, 'eval-pick-obj');
+    }
+
+    // keep = true (atajos 1/2/3): fija la valoración aunque ya sea la misma, sin quitarla
+    function updateObjEval(objId, trimester, level, keep) {
       var found = findObjInAreas(objId);
       if (!found) return;
       var key = 'eval' + trimester;
-      if (found.obj[key] === selectEl.value) return;
+      var value = (found.obj[key] === level && !keep) ? '' : level;
+      if (found.obj[key] === value) return;
       pushUndo({ coalesce: true });
-      found.obj[key] = selectEl.value;
-      selectEl.className = 'eval-select obj-eval-select';
-      if (selectEl.value === 'NI') selectEl.className += ' eval-ni';
-      else if (selectEl.value === 'EP') selectEl.className += ' eval-ep';
-      else if (selectEl.value === 'C') selectEl.className += ' eval-c';
+      found.obj[key] = value;
+      paintEvalPick(document.querySelector('.eval-pick[data-objeval="' + objId + '|' + trimester + '"]'), value);
       markDirty();
     }
 
-    function renderEvalSelect(objId, itemId, trimester, value) {
-      var cls = 'eval-select';
-      if (value === 'NI') cls += ' eval-ni';
-      else if (value === 'EP') cls += ' eval-ep';
-      else if (value === 'C') cls += ' eval-c';
-      var html = '<select class="' + cls + '" aria-label="Evaluación ' + trimester + '" onchange="updateEval(\'' + objId + '\',\'' + itemId + '\',\'' + trimester + '\',this)">';
-      html += '<option value=""' + (!value ? ' selected' : '') + '>—</option>';
-      html += '<option value="NI"' + (value === 'NI' ? ' selected' : '') + '>NI</option>';
-      html += '<option value="EP"' + (value === 'EP' ? ' selected' : '') + '>EP</option>';
-      html += '<option value="C"' + (value === 'C' ? ' selected' : '') + '>C</option>';
-      html += '</select>';
-      return html;
+    function renderEvalButtons(objId, itemId, trimester, value, num) {
+      return renderEvalPick('Valoración ' + trimester + ' del indicador ' + num, 'data-eval="' + objId + '|' + itemId + '|' + trimester + '"', value, function(lv) {
+        return 'updateEval(\'' + objId + '\',\'' + itemId + '\',\'' + trimester + '\',\'' + lv + '\')';
+      });
     }
 
-    function updateEval(objId, itemId, trimester, selectEl) {
+    function updateEval(objId, itemId, trimester, level, keep) {
       var found = findObjInAreas(objId);
       if (found) {
         var item = found.obj.indicators.find(function(i) { return i.id === itemId; });
         if (item) {
           var key = 'eval' + trimester;
-          if (item[key] === selectEl.value) return;
+          var value = (item[key] === level && !keep) ? '' : level;
+          if (item[key] === value) return;
           pushUndo({ coalesce: true });
-          item[key] = selectEl.value;
-          // Update visual class
-          selectEl.className = 'eval-select';
-          if (selectEl.value === 'NI') selectEl.className += ' eval-ni';
-          else if (selectEl.value === 'EP') selectEl.className += ' eval-ep';
-          else if (selectEl.value === 'C') selectEl.className += ' eval-c';
+          item[key] = value;
+          paintEvalPick(document.querySelector('.eval-pick[data-eval="' + objId + '|' + itemId + '|' + trimester + '"]'), value);
           refreshObjProgress(found.obj);
           markDirty();
         }
       }
+    }
+
+    // Atajo opcional: con el foco en los botones de un indicador, 1/2/3 valoran NI/EP/C y el
+    // foco pasa al mismo trimestre del indicador siguiente. Nunca dentro de un campo de texto.
+    function evalKeyShortcut(btn, level) {
+      var group = btn.closest('.eval-pick');
+      if (!group) return;
+      var objEval = group.getAttribute('data-objeval');
+      if (objEval) {
+        var po = objEval.split('|');
+        updateObjEval(po[0], po[1], level, true);
+        var same = group.querySelector('.eval-btn[data-level="' + level + '"]');
+        if (same) same.focus();
+        return;
+      }
+      var parts = (group.getAttribute('data-eval') || '').split('|');
+      if (parts.length !== 3) return;
+      updateEval(parts[0], parts[1], parts[2], level, true);
+      var list = document.getElementById('list_' + parts[0] + '_indicators');
+      var groups = list ? Array.prototype.slice.call(list.querySelectorAll('.eval-pick[data-eval$="|' + parts[2] + '"]')) : [];
+      var next = groups[groups.indexOf(group) + 1];
+      var target = next ? (next.querySelector('.eval-btn[aria-pressed="true"]') || next.querySelector('.eval-btn'))
+                        : group.querySelector('.eval-btn[data-level="' + level + '"]');
+      if (target) target.focus();
     }
 
     function refreshObjProgress(obj) {
@@ -3824,7 +4020,6 @@
 
     function updateBadge() {
       var badge = document.getElementById('studentBadge');
-      var dirty = document.getElementById('badgeDirty');
       if (state.view === 'form' && (state.selectedStudent || state.studentName)) {
         badge.style.display = '';
         document.getElementById('badgeName').textContent = state.studentName || state.selectedStudent || 'Nuevo alumno';
@@ -3837,14 +4032,12 @@
             courseEl.style.display = 'none';
           }
         }
-        dirty.style.display = state.dirty ? '' : 'none';
       } else {
         badge.style.display = 'none';
-        dirty.style.display = 'none';
       }
       var save = document.getElementById('btnSave');
       if (save) save.hidden = !(state.view === 'form' && (state.dirty || state.saving));
-      updateDraftIndicator();
+      updateSaveState();
     }
 
     function toggleObjective(objId) {
@@ -4177,7 +4370,7 @@
     }
 
     async function clearForm() {
-      if (!(await confirmDialog('Se borrarán los objetivos actuales del formulario. Podrás deshacer después.', { title: 'Limpiar formulario', confirmText: 'Limpiar', cancelText: 'Cancelar', danger: true }))) return;
+      if (!(await confirmDialog('Se borrarán los objetivos actuales del formulario. Podrás deshacer después.', { title: 'Vaciar objetivos', confirmText: 'Vaciar objetivos', cancelText: 'Cancelar', danger: true }))) return;
       pushUndo();
       state.areas = state.areas.map(function(a) { return { name: a.name, objectives: [createEmptyObjective()] }; });
       if (state.isNew) {
@@ -4194,7 +4387,7 @@
       // Los objetivos borrados de un alumno existente quedan pendientes de guardar
       markDirty();
       renderFormView();
-      showToast('Formulario limpiado', 'info');
+      showToast('Objetivos vaciados', 'info', { action: 'Deshacer', onAction: undo, duration: 6000 });
     }
 
     /* ═══════════════════════════════════════════
@@ -4203,19 +4396,29 @@
     var slowSaveTimer = null;
     var SLOW_SAVE_MS = 10000;
 
+    // Botón Guardar, Ctrl+S y «Reintentar»: el resultado ya se comunica con avisos.
     function saveData() {
+      saveDataAsync().catch(function() { /* el aviso ya se ha mostrado */ });
+    }
+
+    // Guarda en Google Sheets. Devuelve una promesa que se resuelve al guardar y se rechaza
+    // si falla una validación, hay un conflicto de versión (CONFLICT) o un error del servidor.
+    // En todos los casos de error se muestra el aviso habitual y la ficha sigue abierta.
+    function saveDataAsync() {
+      return new Promise(function(resolve, reject) {
       // Read latest field values
       state.studentName = document.getElementById('fName').value.trim();
       state.course = document.getElementById('fCourse').value;
 
-      if (!state.studentName) { markInvalid('fName', 'Introduce el nombre del alumno/a'); return; }
-      if (!state.course) { markInvalid('fCourse', 'Selecciona un curso'); return; }
-      if (state.areas.length === 0) { markInvalid('areasGroup', 'Selecciona al menos un ámbito'); return; }
+      if (!state.studentName) { markInvalid('fName', 'Introduce el nombre del alumno/a'); reject(new Error('VALIDACION')); return; }
+      if (!state.course) { markInvalid('fCourse', 'Selecciona un curso'); reject(new Error('VALIDACION')); return; }
+      if (state.areas.length === 0) { markInvalid('areasGroup', 'Selecciona al menos un ámbito'); reject(new Error('VALIDACION')); return; }
 
       state.saving = true;
       var btn = document.getElementById('btnSave');
       btn.disabled = true;
       btn.innerHTML = '<span class="spinner"></span> Guardando...';
+      updateSaveState();
 
       clearTimeout(slowSaveTimer);
       slowSaveTimer = setTimeout(function() {
@@ -4336,11 +4539,13 @@
             if (renamed) clearDraft(originalStudentName);
             if (state.view === 'list') renderListView();
             showToast('Datos de "' + sentName + '" guardados en Google Sheets', 'success');
+            resolve(result);
             return;
           }
 
           state.selectedStudent = sentName;
           state.isNew = false;
+          state.lastSavedAt = Date.now();
           if (result && result.updatedAt) state.expectedUpdatedAt = result.updatedAt;
           // La referencia "guardada" es lo que se envió; si se editó durante el guardado, sigue sucio.
           state.baseline = sentKey;
@@ -4355,6 +4560,7 @@
             startPresence(sentName);
           }
           showToast(renamed ? ('Alumno renombrado a "' + sentName + '" y guardado') : 'Datos guardados en Google Sheets', 'success');
+          resolve(result);
         })
         .withFailureHandler(function(err) {
           handleServerError(err);
@@ -4362,6 +4568,10 @@
           state.saving = false;
           btn.disabled = false;
           btn.innerHTML = svgIcon('save') + ' Guardar';
+          // Durante el envío no se escribe la copia local: se escribe ahora con lo pendiente
+          if (state.dirty) saveDraftNow();
+          updateBadge();
+          reject(err instanceof Error ? err : new Error(String(err)));
           var msg = (err && err.message) ? err.message : 'No se pudo conectar';
           if (msg.indexOf('CONFLICT') !== -1) {
             // Conflicto de versión: ofrecemos recargar tras conservar el borrador
@@ -4382,6 +4592,7 @@
           });
         })
         .saveStudentData(payload);
+      });
     }
 
     /* ═══════════════════════════════════════════
@@ -5146,6 +5357,144 @@
       return (year - 1) + '/' + year;
     }
 
+    /* ─── Menús desplegables («Más» de la ficha, «Importar ▾» y «⋯» de cada alumno) ───
+       Se pintan en <body> con posición fija para que no los recorte la lista con scroll.
+       Teclado: ↓/↑ recorren, Inicio/Fin, Esc cierra y devuelve el foco al botón. */
+    var menuAbierto = null; // { btn, el }
+
+    function closeMenu(returnFocus) {
+      var m = menuAbierto;
+      if (!m) return;
+      menuAbierto = null;
+      m.el.remove();
+      m.btn.setAttribute('aria-expanded', 'false');
+      m.btn.removeAttribute('aria-controls');
+      document.removeEventListener('mousedown', onMenuOutside, true);
+      document.removeEventListener('touchstart', onMenuOutside, true);
+      window.removeEventListener('resize', onMenuViewportChange);
+      window.removeEventListener('scroll', onMenuViewportChange, true);
+      if (returnFocus && document.body.contains(m.btn)) m.btn.focus();
+    }
+    function onMenuOutside(e) {
+      if (!menuAbierto) return;
+      if (menuAbierto.el.contains(e.target) || menuAbierto.btn.contains(e.target)) return;
+      closeMenu(false);
+    }
+    // Al desplazar o redimensionar, el menú sigue al botón (y se cierra si el botón deja de verse)
+    function onMenuViewportChange(e) {
+      if (!menuAbierto) return;
+      if (e && e.type === 'scroll' && menuAbierto.el.contains(e.target)) return;
+      positionMenu();
+    }
+    function positionMenu() {
+      var m = menuAbierto;
+      if (!m) return;
+      var r = m.btn.getBoundingClientRect();
+      var vw = document.documentElement.clientWidth, vh = window.innerHeight;
+      if (!r.width || r.bottom < 0 || r.top > vh) { closeMenu(false); return; }
+      var w = m.el.offsetWidth, h = m.el.offsetHeight;
+      var left = Math.max(8, Math.min(r.right - w, vw - w - 8));
+      var top = r.bottom + 6;
+      if (top + h > vh - 8 && r.top - h - 6 >= 8) top = r.top - h - 6;
+      m.el.style.left = left + 'px';
+      m.el.style.top = Math.max(8, top) + 'px';
+    }
+
+    // items: [{ label, desc, icon, danger, action }] o 'sep' (separador).
+    // opts: { label, focusLast, forceOpen }
+    function openMenu(btn, items, opts) {
+      opts = opts || {};
+      var wasOpen = !!(menuAbierto && menuAbierto.btn === btn);
+      closeMenu(false);
+      if (wasOpen && !opts.forceOpen) return; // un segundo clic en el botón lo cierra
+      var el = document.createElement('div');
+      el.className = 'menu-pop';
+      el.id = 'menuPop';
+      el.setAttribute('role', 'menu');
+      if (opts.label) el.setAttribute('aria-label', opts.label);
+      items.forEach(function(it) {
+        if (it === 'sep') {
+          var sep = document.createElement('div');
+          sep.className = 'menu-sep';
+          sep.setAttribute('role', 'separator');
+          el.appendChild(sep);
+          return;
+        }
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'menu-item' + (it.danger ? ' menu-item-danger' : '');
+        b.setAttribute('role', 'menuitem');
+        b.tabIndex = -1;
+        b.innerHTML = (it.icon ? svgIcon(it.icon) : '') +
+          '<span class="menu-item-text"><span class="menu-item-label">' + escHtml(it.label) + '</span>' +
+          (it.desc ? '<span class="menu-item-desc">' + escHtml(it.desc) + '</span>' : '') + '</span>';
+        // La acción se ejecuta en el mismo clic (p. ej. abrir el selector de archivos)
+        b.addEventListener('click', function() { closeMenu(true); it.action(); });
+        el.appendChild(b);
+      });
+      el.addEventListener('keydown', function(e) {
+        var its = Array.prototype.slice.call(el.querySelectorAll('.menu-item'));
+        var i = its.indexOf(document.activeElement);
+        if (e.key === 'ArrowDown') { e.preventDefault(); its[(i + 1) % its.length].focus(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); its[(i - 1 + its.length) % its.length].focus(); }
+        else if (e.key === 'Home') { e.preventDefault(); its[0].focus(); }
+        else if (e.key === 'End') { e.preventDefault(); its[its.length - 1].focus(); }
+        else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(true); }
+        else if (e.key === 'Tab') { closeMenu(true); } // el foco sigue desde el botón
+      });
+      document.body.appendChild(el);
+      menuAbierto = { btn: btn, el: el };
+      // Debajo del botón, alineado a su borde derecho; encima si no cabe
+      positionMenu();
+      btn.setAttribute('aria-expanded', 'true');
+      btn.setAttribute('aria-controls', 'menuPop');
+      document.addEventListener('mousedown', onMenuOutside, true);
+      document.addEventListener('touchstart', onMenuOutside, true);
+      window.addEventListener('resize', onMenuViewportChange);
+      window.addEventListener('scroll', onMenuViewportChange, true);
+      var its = el.querySelectorAll('.menu-item');
+      var target = opts.focusLast ? its[its.length - 1] : its[0];
+      if (target) target.focus({ preventScroll: true });
+    }
+
+    // ↓/↑ en el botón abren el menú y enfocan la primera/última opción
+    function menuButtonKey(e, opener) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        e.stopPropagation();
+        opener(e.currentTarget, { forceOpen: true, focusLast: e.key === 'ArrowUp' });
+      }
+    }
+
+    // «Más» de la ficha: lo que se usa pocas veces al año, y «Vaciar objetivos…» al final
+    function openFichaMenu(btn, opts) {
+      openMenu(btn, [
+        { label: 'Copiar para Séneca', desc: 'Para pegarlo con la extensión de Chrome', icon: 'copy', action: copyForSeneca },
+        { label: 'Importar en esta ficha…', desc: 'Sustituye ámbitos y objetivos por un programa pegado', icon: 'upload', action: importIntoCurrent },
+        { label: 'Imprimir…', icon: 'printer', action: openPrintOptions },
+        'sep',
+        { label: 'Vaciar objetivos…', icon: 'trash', danger: true, action: clearForm }
+      ], Object.assign({ label: 'Más acciones de la ficha' }, opts));
+    }
+
+    // «Importar ▾» de la lista de alumnos
+    function openImportMenu(btn, opts) {
+      openMenu(btn, [
+        { label: 'PDF de Séneca', desc: 'Crea la ficha a partir del PDF del Programa Específico', icon: 'upload', action: pickSenecaPdf },
+        { label: 'Programa pegado', desc: 'Copiado de Séneca con la extensión o generado por la IA', icon: 'clipboard', action: importFromAi }
+      ], Object.assign({ label: 'Importar' }, opts));
+    }
+
+    // «⋯» de cada alumno de la lista
+    function openStudentMenu(btn, opts) {
+      var name = btn.getAttribute('data-name') || '';
+      openMenu(btn, [
+        { label: 'Duplicar…', icon: 'copy', action: function() { confirmDuplicateStudent(name); } },
+        'sep',
+        { label: 'Eliminar…', icon: 'trash', danger: true, action: function() { confirmDeleteStudent(name); } }
+      ], Object.assign({ label: 'Acciones para ' + name }, opts));
+    }
+
     function confirmDialog(message, opts) {
       opts = opts || {};
       var title = opts.title || 'Confirmar';
@@ -5198,6 +5547,87 @@
           if (btn) btn.focus();
         }, 10);
       });
+    }
+
+    // Al salir de una ficha con cambios: «Guardar y continuar» (principal), «Cancelar» o
+    // «Salir sin guardar». Resuelve 'save' | 'cancel' | 'discard'.
+    function saveBeforeLeaveDialog() {
+      var who = String(state.studentName || state.selectedStudent || '').trim();
+      return new Promise(function(resolve) {
+        var prevFocus = document.activeElement;
+        var overlay = document.createElement('div');
+        overlay.className = 'modal-overlay';
+        overlay.innerHTML =
+          '<div class="modal-box modal-box-leave" role="dialog" aria-modal="true" aria-labelledby="leaveDialogTitle" aria-describedby="leaveDialogMsg">' +
+            '<div class="modal-title" id="leaveDialogTitle">¿Guardar antes de salir?</div>' +
+            '<div class="modal-message" id="leaveDialogMsg">' +
+              (who ? 'Hay cambios sin guardar en la ficha de <strong>' + escHtml(who) + '</strong>.' : 'Hay cambios sin guardar en esta ficha.') +
+              ' Si sales sin guardar, se conserva una copia en este navegador.' +
+            '</div>' +
+            '<div class="modal-actions modal-actions-leave">' +
+              '<button type="button" class="modal-btn modal-btn-text-danger" data-choice="discard">Salir sin guardar</button>' +
+              '<button type="button" class="modal-btn modal-btn-cancel" data-choice="cancel">Cancelar</button>' +
+              '<button type="button" class="modal-btn modal-btn-confirm" data-choice="save">' + svgIcon('save') + ' Guardar y continuar</button>' +
+            '</div>' +
+          '</div>';
+        function close(result) {
+          document.removeEventListener('keydown', onKey);
+          overlay.remove();
+          if (prevFocus && typeof prevFocus.focus === 'function' && document.body.contains(prevFocus)) prevFocus.focus();
+          resolve(result);
+        }
+        function onKey(e) {
+          if (e.key === 'Escape') { e.preventDefault(); close('cancel'); }
+          else if (e.key === 'Enter') {
+            // Enter activa el botón enfocado
+            e.preventDefault();
+            var b = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-choice]');
+            if (b && overlay.contains(b)) close(b.getAttribute('data-choice'));
+          }
+          else if (e.key === 'Tab') {
+            var btns = overlay.querySelectorAll('button');
+            var first = btns[0], last = btns[btns.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+            else if (!overlay.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+          }
+        }
+        overlay.addEventListener('click', function(e) {
+          if (e.target === overlay) { close('cancel'); return; }
+          var b = e.target.closest('[data-choice]');
+          if (b) close(b.getAttribute('data-choice'));
+        });
+        document.addEventListener('keydown', onKey);
+        document.body.appendChild(overlay);
+        setTimeout(function() {
+          var btn = overlay.querySelector('[data-choice="save"]');
+          if (btn) btn.focus();
+        }, 10);
+      });
+    }
+
+    // Antes de salir de una ficha con cambios (otro alumno, alumno nuevo, volver a la lista o
+    // cambiar de curso académico). Devuelve true si se puede continuar.
+    async function confirmLeave() {
+      if (!state.dirty) return true;
+      var choice = await saveBeforeLeaveDialog();
+      if (choice === 'cancel') return false;
+      if (choice === 'discard') {
+        // La copia local se escribe ya, con lo último que se ha tecleado, y se conserva
+        saveDraftNow();
+        flushDraftTimer();
+        return true;
+      }
+      if (state.saving) {
+        showToast('Espera a que termine el guardado en curso', 'info');
+        return false;
+      }
+      try {
+        await saveDataAsync();
+      } catch (e) {
+        return false; // validación, conflicto o error: se queda en la ficha con el aviso de siempre
+      }
+      return true;
     }
 
     function promptDialog(message, opts) {
@@ -5262,6 +5692,15 @@
     });
 
     document.addEventListener('keydown', function(e) {
+      // 1/2/3 → NI/EP/C solo con el foco en los botones de valoración (nunca al escribir)
+      if ((e.key === '1' || e.key === '2' || e.key === '3') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        var t = e.target;
+        if (t && t.closest && !t.closest('textarea, input, select, [contenteditable]') && t.closest('.eval-btn')) {
+          e.preventDefault();
+          evalKeyShortcut(t.closest('.eval-btn'), { '1': 'NI', '2': 'EP', '3': 'C' }[e.key]);
+        }
+        return;
+      }
       // Ctrl/Cmd + S → save when the form is visible
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === 's' || e.key === 'S')) {
         if (state.view === 'form' && !state.saving) {
@@ -5741,8 +6180,7 @@
       var e = d.edit;
       navSeq++; // evita que una recarga de la lista pise esta pantalla
       state.view = 'import';
-      document.getElementById('btnBack').style.display = 'none';
-      document.getElementById('formToolbar').style.display = 'none';
+      mostrarBarraFicha(false);
       var nObj = d.areas.reduce(function(n, a) { return n + a.objectives.length; }, 0);
       var nInd = d.areas.reduce(function(n, a) { return n + a.objectives.reduce(function(m, o) { return m + o.indicators.length; }, 0); }, 0);
       var courseOptions = COURSES;
