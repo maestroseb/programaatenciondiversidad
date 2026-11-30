@@ -70,7 +70,7 @@
       --success-bg: #f0fdf4;
 
       /* Escala tipográfica */
-      --fs-xs: 11px;
+      --fs-xs: 12px;
       --fs-sm: 12px;
       --fs-base: 13px;
       --fs-md: 14px;
@@ -311,30 +311,41 @@
       text-transform: uppercase; letter-spacing: 0.08em; color: var(--gris-500);
     }
     .side-nav-title--sub { padding-top: 14px; border-top: 1px solid var(--gris-200); margin-top: 4px; }
-    .side-nav a {
-      display: block; padding: 9px 16px; font-size: var(--fs-md); font-weight: 600;
-      color: var(--gris-700); text-decoration: none; border-left: 3px solid transparent;
+    .side-nav .nav-link {
+      display: flex; align-items: center; gap: 6px; width: 100%; text-align: left;
+      padding: 9px 16px; font-size: var(--fs-md); font-weight: 600; font-family: inherit; line-height: 1.4;
+      color: var(--gris-700); text-decoration: none; background: none; border: none; border-left: 3px solid transparent;
       transition: all var(--trans); cursor: pointer;
     }
-    .side-nav a:hover { background: var(--verde-tint); color: var(--c-accent); border-left-color: var(--verde-acento); }
-    .side-nav a.nav-area {
+    .side-nav .nav-link:focus-visible { outline-offset: -2px; }
+    .side-nav .nav-link:hover { background: var(--verde-tint); color: var(--c-accent); border-left-color: var(--verde-acento); }
+    .side-nav .nav-link[aria-current="true"] { background: var(--verde-tint); color: var(--c-heading); border-left-color: var(--verde-medio); font-weight: 800; }
+    .side-nav .nav-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .side-nav .nav-prog-wrap { margin-left: auto; flex-shrink: 0; }
+    .nav-prog {
+      display: inline-block; font-size: var(--fs-sm); font-weight: 800; color: var(--gris-600);
+      background: var(--gris-100); border-radius: var(--radio-pill); padding: 0 7px; line-height: 20px;
+      font-variant-numeric: tabular-nums;
+    }
+    .nav-prog.is-complete { background: var(--verde-tint-dark); color: var(--c-heading); }
+    .side-nav .nav-link.nav-area {
       font-weight: 700;
       color: var(--area-color, var(--verde-oscuro));
       border-left: 4px solid var(--area-color, var(--verde-acento));
       padding-left: 13px;
     }
-    .side-nav a.nav-area::before {
+    .side-nav .nav-link.nav-area::before {
       content: ''; display: inline-block;
       width: 8px; height: 8px; border-radius: 50%;
       background: var(--area-color, var(--verde-acento));
-      margin-right: 8px; vertical-align: middle;
-      transform: translateY(-1px);
+      flex-shrink: 0;
     }
-    .side-nav a.nav-area:hover {
+    .side-nav .nav-link.nav-area[aria-current="true"] { background: color-mix(in srgb, var(--area-color, var(--verde-medio)) 12%, transparent); }
+    .side-nav .nav-link.nav-area:hover {
       background: color-mix(in srgb, var(--area-color, var(--verde-medio)) 10%, transparent);
       color: var(--area-color, var(--verde-medio));
     }
-    .side-nav a.nav-section { padding-left: 22px; font-size: var(--fs-base); color: var(--gris-500); font-weight: 500; }
+    .side-nav .nav-link.nav-section { padding-left: 22px; font-size: var(--fs-base); color: var(--gris-500); font-weight: 500; }
     /* Móvil/tablet: el menú lateral pasa a ser una barra de secciones horizontal y fija */
     @media (max-width: 900px) {
       html { scroll-padding-top: calc(var(--header-offset) + 64px); }
@@ -349,12 +360,15 @@
       }
       .side-nav::-webkit-scrollbar { display: none; }
       .side-nav-title { display: none; }
-      .side-nav a, .side-nav a.nav-area, .side-nav a.nav-section {
-        flex-shrink: 0; white-space: nowrap;
+      .side-nav .nav-link, .side-nav .nav-link.nav-area, .side-nav .nav-link.nav-section {
+        flex-shrink: 0; width: auto; white-space: nowrap;
         padding: 7px 12px; border-left: none; border-radius: var(--radio-pill);
         background: var(--gris-100); font-size: var(--fs-base);
+        box-shadow: inset 0 0 0 1px transparent;
       }
-      .side-nav a.nav-area { background: color-mix(in srgb, var(--area-color) 12%, var(--gris-0)); }
+      .side-nav .nav-link.nav-area { background: color-mix(in srgb, var(--area-color) 12%, var(--gris-0)); }
+      .side-nav .nav-link[aria-current="true"], .side-nav .nav-link.nav-area[aria-current="true"] { box-shadow: inset 0 0 0 2px var(--verde-acento); }
+      .side-nav .nav-prog { background: var(--gris-0); }
     }
 
     /* Tabla del informe: desplazamiento horizontal en pantallas estrechas */
@@ -772,15 +786,16 @@
     }
     .section-indicators .section-label::before { background: var(--ambar); }
     .btn-link-fin { margin-top: 6px; padding: 4px 0; background: none; border: 0; color: var(--verde-medio, #2e7d32); font: inherit; font-size: var(--fs-sm); font-weight: 700; text-decoration: underline; cursor: pointer; }
-    /* Modo «Solo indicadores»: para evaluar, oculta todo lo que no se valora */
+    /* Modo «Evaluar»: oculta todo lo que no se valora (la impresión tiene su propia capa) */
     @media screen {
-      body.solo-indicadores .section-contents,
-      body.solo-indicadores .section-activities,
-      body.solo-indicadores .section-competencias,
-      body.solo-indicadores .area-org,
-      body.solo-indicadores .btn-add-obj { display: none; }
+      body.modo-evaluar .content-main .section-contents,
+      body.modo-evaluar .content-main .section-activities,
+      body.modo-evaluar .content-main .section-competencias,
+      body.modo-evaluar .content-main .area-org,
+      body.modo-evaluar .content-main .area-programa,
+      body.modo-evaluar .content-main .btn-add-obj,
+      body.modo-evaluar .content-main .section-indicators .btn-add-item { display: none; }
     }
-    #btnSoloInd[aria-pressed="true"] { background: var(--ambar); color: #fff; border-color: var(--ambar); }
     .section-contents .section-label::before { background: var(--verde-medio); }
     .section-activities .section-label::before { background: var(--azul); }
     .section-header {
@@ -1177,6 +1192,7 @@
       transform-origin: left center; transform: scaleX(1);
       pointer-events: none;
     }
+    @keyframes slideUpMovil { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
     @keyframes slideUp { from { opacity:0; transform:translate(-50%,16px); } to { opacity:1; transform:translate(-50%,0); } }
 
     /* ─── Settings Panel ─── */
@@ -1500,7 +1516,7 @@
     .btn-collapse-area:hover { background: color-mix(in srgb, var(--area-color) 14%, var(--gris-0)); border-color: var(--area-color); }
     .obj-header { background: var(--gris-0); }
     .obj-num { background: var(--verde-tint); color: var(--c-accent); }
-    :root[data-theme="dark"] .side-nav a.nav-area { color: color-mix(in srgb, var(--area-color) 55%, #fff); }
+    :root[data-theme="dark"] .side-nav .nav-link.nav-area { color: color-mix(in srgb, var(--area-color) 55%, #fff); }
 
     /* ═══════════════════════════════════════════
        FASE 1 DE USABILIDAD — barra de la ficha en una fila, estado de guardado,
@@ -1595,13 +1611,111 @@
       .modal-actions-leave .modal-btn { justify-content: center; min-height: 44px; margin-right: 0; }
     }
 
-    /* Anchos intermedios: «Solo indicadores» solo con icono */
-    @media (max-width: 1180px) {
-      body.vista-ficha .btn-solo-ind .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-      body.vista-ficha .btn-solo-ind { gap: 0; padding: 8px 10px; }
-      body.vista-ficha .year-select { max-width: 150px; }
+    /* ═══════════════════════════════════════════
+       FASE 2 DE USABILIDAD — modo Evaluar con un trimestre activo, alumno anterior/siguiente,
+       copiar del trimestre anterior, valoración propuesta y progreso en la navegación lateral
+    ═══════════════════════════════════════════ */
+    /* En la ficha, el curso académico se cambia desde la lista de alumnos */
+    body.vista-ficha .year-select { display: none !important; }
+
+    /* Alumno anterior / siguiente */
+    .student-switch { display: inline-flex; align-items: center; gap: 4px; min-width: 0; flex: 0 1 auto; }
+    .btn-nav-alumno {
+      width: 34px; height: 34px; padding: 0; flex-shrink: 0; cursor: pointer; font-family: inherit;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 1px solid transparent; border-radius: var(--radio);
+      background: var(--c-ctrl-bg); color: var(--c-ctrl-text);
+      transition: background var(--trans-fast), color var(--trans-fast);
     }
-    /* Tableta y móvil: dos filas compactas (alumno arriba; estado y acciones abajo) */
+    .btn-nav-alumno[hidden] { display: none; }
+    .btn-nav-alumno:hover:not(:disabled) { background: var(--c-ctrl-bg-hover); color: var(--gris-900); }
+    .btn-nav-alumno:disabled { opacity: .4; cursor: not-allowed; }
+    .btn-nav-alumno svg { width: 16px; height: 16px; }
+    .badge-pos { flex-shrink: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--gris-600); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+    /* Conmutador Editar | Evaluar y trimestre activo */
+    .ficha-modo { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radio); background: var(--c-ctrl-bg); }
+    .seg[hidden] { display: none; }
+    .seg-btn {
+      border: none; background: transparent; color: var(--gris-700); cursor: pointer;
+      font-family: inherit; font-size: var(--fs-base); font-weight: 700; white-space: nowrap;
+      min-height: 32px; padding: 0 12px; border-radius: 8px;
+      transition: background var(--trans-fast), color var(--trans-fast);
+    }
+    .seg-btn:hover { background: var(--c-ctrl-bg-hover); color: var(--gris-900); }
+    .seg-btn[aria-pressed="true"] { background: var(--gris-0); color: var(--c-heading); box-shadow: var(--sombra-sm); }
+    :root[data-theme="dark"] .seg-btn[aria-pressed="true"] { background: var(--gris-300); color: var(--gris-900); }
+    #btnModoEvaluar[aria-pressed="true"] { background: var(--verde-medio); color: #fff; }
+    .seg-trim .seg-btn { min-width: 40px; padding: 0 8px; }
+
+    /* Etiquetas NI · EP · C fuera de la leyenda (valoración anterior y propuesta) */
+    .eval-tag { display: inline-block; padding: 0 6px; border-radius: 4px; font-weight: 800; font-size: var(--fs-sm); line-height: 18px; letter-spacing: .04em; }
+    .eval-tag-ni { background: var(--rojo-light); color: var(--rojo-dark); }
+    .eval-tag-ep { background: var(--ambar-light); color: var(--ambar-dark); }
+    .eval-tag-c  { background: var(--verde-tint-dark); color: var(--c-heading); }
+
+    /* Indicadores en modo Evaluar: texto en solo lectura y una sola columna */
+    .ind-evaluar { padding: 6px 4px; border-top: 1px solid var(--gris-200); border-radius: var(--radio); }
+    .ind-evaluar:first-child { border-top-color: transparent; }
+    .ind-evaluar:focus-within { background: var(--verde-tint); border-top-color: transparent; }
+    .ind-evaluar:focus-within + .ind-evaluar { border-top-color: transparent; }
+    .ind-evaluar .list-item { align-items: center; margin-bottom: 2px; }
+    .ind-texto { flex: 1; min-width: 0; padding: 4px 2px; font-size: var(--fs-lg); line-height: 1.45; color: var(--c-heading); overflow-wrap: anywhere; }
+    .ind-prev { display: block; margin-top: 3px; font-size: var(--fs-sm); font-weight: 700; color: var(--gris-600); }
+    .ind-prev-vacio { font-weight: 600; font-style: italic; color: var(--gris-600); }
+    .ind-sin-texto { font-style: italic; font-weight: 500; color: var(--gris-500); }
+    .ind-obs-wrap { margin: 0 0 4px 32px; }
+    .ind-obs-wrap .ind-obs-textarea { margin-top: 2px; }
+    .btn-obs-add {
+      display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+      border: none; background: none; color: var(--c-accent); border-radius: 6px;
+      font-family: inherit; font-size: var(--fs-base); font-weight: 700;
+      padding: 2px 8px; margin-left: -8px; min-height: 30px;
+    }
+    .btn-obs-add:hover { background: var(--verde-tint); text-decoration: underline; }
+    .btn-obs-add svg { width: 12px; height: 12px; }
+    .ind-vacio { font-size: var(--fs-md); font-style: italic; color: var(--gris-600); }
+
+    /* Progreso del objetivo (cabecera) y pie con valoración global */
+    .obj-eval-row--evaluar { align-items: center; gap: 8px; margin-top: 6px; }
+    .obj-bar { display: inline-block; width: 110px; height: 6px; border-radius: var(--radio-pill); background: var(--gris-200); overflow: hidden; }
+    .obj-bar i { display: block; height: 100%; background: var(--verde-acento); border-radius: inherit; }
+    .obj-toggle { width: 32px; height: 32px; }
+    .obj-eval-foot { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--gris-200); }
+    .obj-foot-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn-foot {
+      display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+      min-height: 36px; padding: 0 14px; border-radius: var(--radio-pill);
+      border: 1px solid var(--gris-300); background: var(--gris-0); color: var(--gris-700);
+      font-family: inherit; font-size: var(--fs-base); font-weight: 700; text-align: left;
+    }
+    .btn-foot:hover:not(:disabled) { border-color: var(--verde-acento); background: var(--verde-tint); color: var(--c-heading); }
+    .btn-foot:disabled { opacity: .55; cursor: not-allowed; }
+    .btn-foot svg { width: 14px; height: 14px; }
+    .btn-foot-next { margin-left: auto; }
+    .obj-global { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+    .obj-global-label { font-size: var(--fs-base); font-weight: 800; color: var(--gris-700); }
+    .obj-global .eval-pick-obj .eval-btn { width: 44px; height: 34px; }
+    .obj-sugerencia { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--gris-600); }
+    .obj-sugerencia:empty { display: none; }
+    .btn-sug {
+      cursor: pointer; min-height: 28px; padding: 0 12px; border-radius: var(--radio-pill);
+      border: 1px solid var(--verde-acento); background: var(--verde-tint); color: var(--c-heading);
+      font-family: inherit; font-size: var(--fs-sm); font-weight: 800;
+    }
+    .btn-sug:hover { background: var(--verde-tint-dark); }
+    .sug-ok { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; color: var(--c-accent); }
+    .sug-ok svg { width: 12px; height: 12px; }
+
+    /* Anchos intermedios: menos texto en la barra */
+    @media (max-width: 1240px) {
+      body.vista-ficha .badge-pos { display: none; }
+    }
+    @media (max-width: 1180px) {
+      body.vista-ficha .student-badge .badge-course { display: none; }
+    }
+    /* Tableta y móvil: dos filas compactas (alumno arriba; modo, estado y acciones abajo) */
     @media (max-width: 1040px) {
       body.vista-ficha .header-row { flex-wrap: wrap; row-gap: 8px; }
       body.vista-ficha .header-toolbar { display: contents !important; }
@@ -1609,8 +1723,7 @@
       body.vista-ficha .header-row .header-tools { order: 2; margin-left: 0; }
       body.vista-ficha .header-row .toolbar-right { order: 3; flex: 1 1 100%; width: 100%; justify-content: flex-end; margin-left: 0; }
       body.vista-ficha .save-state { margin-right: auto; flex: 1 1 auto; }
-      body.vista-ficha .btn-solo-ind .btn-label { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
-      body.vista-ficha .btn-solo-ind { gap: 6px; padding: 8px 14px; }
+      body.vista-ficha .student-badge .badge-course, body.vista-ficha .badge-pos { display: inline; }
     }
     @media (max-width: 600px) {
       body.vista-ficha .header-brand { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -1646,6 +1759,46 @@
       .obj-eval-row { flex-direction: column; gap: 6px; }
       .obj-eval-item { width: 100%; border-radius: var(--radio); padding: 4px 8px; }
       .obj-eval-item .eval-pick { flex: 1 1 auto; }
+      /* Barra de la ficha: «Alumnos ‹ nombre › ⋯» arriba; modo, trimestre, estado y deshacer abajo.
+         Tema y Ajustes pasan al menú «Más». */
+      /* Avisos a lo ancho (con «Deshacer» no caben en la mitad de la pantalla) */
+      .toast { left: 12px; right: 12px; max-width: none; transform: none; animation-name: slideUpMovil; }
+      body.vista-ficha .header-row { gap: 8px 6px; }
+      body.vista-ficha .header-row .header-tools { display: none; }
+      body.vista-ficha .header-row .toolbar-right { display: contents; }
+      body.vista-ficha .header-row .toolbar-left { flex: 1 1 calc(100% - 56px); gap: 6px; }
+      body.vista-ficha #btnMasFicha { order: 2; }
+      body.vista-ficha .ficha-modo { order: 3; }
+      body.vista-ficha .save-state { order: 4; margin: 0; flex: 1 1 0; min-width: 8px; }
+      body.vista-ficha #btnUndo { order: 5; }
+      body.vista-ficha #btnRedo { order: 6; }
+      body.vista-ficha .student-switch { flex: 1 1 auto; }
+      body.vista-ficha .student-switch .student-badge { flex: 1 1 auto; justify-content: center; }
+      body.vista-ficha .student-badge .badge-course, body.vista-ficha .badge-pos { display: none; }
+      .btn-nav-alumno { width: 44px; height: 44px; }
+      .seg-btn { min-height: 44px; padding: 0 10px; }
+      .seg-trim .seg-btn { min-width: 44px; padding: 0 6px; }
+      /* En Evaluar no cabe todo: el estado queda en el punto de color (el texto se sigue anunciando)
+         y «Rehacer» está en el aviso que aparece al deshacer */
+      body.vista-ficha.modo-evaluar .save-state .save-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      body.vista-ficha.modo-evaluar #btnRedo { display: none; }
+      /* Modo Evaluar: indicador a lo ancho y botones de 44 px */
+      .ind-obs-wrap { margin-left: 30px; }
+      .ind-evaluar .list-item { flex-wrap: wrap; }
+      .ind-evaluar .ind-texto { flex: 1 1 calc(100% - 40px); }
+      .ind-evaluar .eval-group { margin-left: 30px; }
+      .btn-obs-add { min-height: 44px; }
+      body.modo-evaluar .obj-header { flex-wrap: nowrap; }
+      body.modo-evaluar .obj-header > .obj-actions { order: 0; width: auto; }
+      .obj-eval-row--evaluar { flex-direction: row; flex-wrap: wrap; }
+      .btn-foot { min-height: 44px; width: 100%; justify-content: center; }
+      .btn-foot-next { margin-left: 0; }
+      .obj-global { flex-direction: column; align-items: stretch; }
+      .obj-global .eval-pick-obj { display: flex; width: 100%; }
+      .obj-global .eval-pick-obj .eval-btn { flex: 1 1 0; width: auto; height: 44px; }
+      .btn-sug { min-height: 44px; }
+      .obj-toggle { width: 44px; height: 44px; }
+      .side-nav .nav-link { min-height: 44px; }
     }
 
     /* Aviso de sesión caducada / sin conexión */
@@ -1691,18 +1844,35 @@
         <div class="header-toolbar" id="formToolbar" style="display:none">
           <div class="toolbar-left">
             <button class="btn-back" id="btnBack" style="display:none" onclick="goBack()" title="Volver a la lista de alumnos"><span class="icon" id="iconBack"></span> <span class="btn-label">Alumnos</span></button>
-            <div class="student-badge" id="studentBadge">
-              <span class="icon icon-18" id="iconBadge"></span>
-              <span class="name" id="badgeName"></span>
-              <span class="badge-course" id="badgeCourse"></span>
+            <!-- Alumno anterior / siguiente de la lista tal como estaba filtrada al abrir la ficha -->
+            <div class="student-switch" role="group" aria-label="Cambiar de alumno">
+              <button type="button" class="btn-nav-alumno" id="btnAlumnoAnterior" onclick="irAlumnoVecino(-1)" aria-label="Alumno anterior" hidden><span class="icon" id="iconPrev"></span></button>
+              <div class="student-badge" id="studentBadge">
+                <span class="icon icon-18" id="iconBadge"></span>
+                <span class="name" id="badgeName"></span>
+                <span class="badge-course" id="badgeCourse"></span>
+                <span class="badge-pos" id="badgePos"></span>
+              </div>
+              <button type="button" class="btn-nav-alumno" id="btnAlumnoSiguiente" onclick="irAlumnoVecino(1)" aria-label="Alumno siguiente" hidden><span class="icon" id="iconNext"></span></button>
             </div>
           </div>
           <div class="toolbar-right">
+            <!-- Modo de la ficha: Editar (programa completo) o Evaluar (solo indicadores de un trimestre) -->
+            <div class="ficha-modo">
+              <div class="seg seg-modo" role="group" aria-label="Modo de la ficha">
+                <button type="button" class="seg-btn" id="btnModoEditar" aria-pressed="true" onclick="setModoFicha('editar')" title="Ver y editar el programa completo">Editar</button>
+                <button type="button" class="seg-btn" id="btnModoEvaluar" aria-pressed="false" onclick="setModoFicha('evaluar')" title="Valorar los indicadores de un trimestre">Evaluar</button>
+              </div>
+              <div class="seg seg-trim" id="segTrim" role="group" aria-label="Trimestre que se evalúa" hidden>
+                <button type="button" class="seg-btn" data-trim="1T" aria-pressed="false" onclick="setTrimestre('1T')" title="1.er trimestre">1T</button>
+                <button type="button" class="seg-btn" data-trim="2T" aria-pressed="false" onclick="setTrimestre('2T')" title="2.º trimestre">2T</button>
+                <button type="button" class="seg-btn" data-trim="3T" aria-pressed="false" onclick="setTrimestre('3T')" title="3.er trimestre">3T</button>
+              </div>
+            </div>
             <!-- Estado de guardado: «Guardando…», «Guardado a las HH:MM» o «Sin guardar · copia local» -->
             <span class="save-state" id="saveState" role="status" aria-live="polite"><span class="save-dot" aria-hidden="true"></span><span class="save-text" id="saveStateText"></span></span>
             <button class="btn btn-undo btn-icon" id="btnUndo" onclick="undo()" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled><span class="icon" id="iconUndo"></span></button>
             <button class="btn btn-redo btn-icon" id="btnRedo" onclick="redo()" title="Rehacer (Ctrl+Shift+Z)" aria-label="Rehacer" disabled><span class="icon" id="iconRedo"></span></button>
-            <button class="btn btn-print btn-solo-ind" id="btnSoloInd" onclick="toggleSoloIndicadores()" aria-pressed="false" title="Ocultar contenidos, actividades y competencias para evaluar los indicadores"><span class="icon" id="iconSoloInd"></span> <span class="btn-label">Solo indicadores</span></button>
             <button class="btn btn-print btn-more" id="btnMasFicha" type="button" aria-haspopup="menu" aria-expanded="false" title="Más acciones" onclick="openFichaMenu(this)" onkeydown="menuButtonKey(event, openFichaMenu)"><span class="icon icon-more" id="iconMore"></span><span class="btn-label">Más</span><span class="icon icon-chevron" id="iconMoreChevron"></span></button>
           </div>
         </div>
@@ -1754,6 +1924,8 @@
       monitor:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
       arrowUp:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>',
       more:      '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+      chevronLeft:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>',
+      chevronRight:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>',
       arrowDown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>'
     };
     function svgIcon(name) {
@@ -2168,7 +2340,8 @@
         iconBadge: 'user',
         iconUndo: 'undo',
         iconRedo: 'redo',
-        iconSoloInd: 'check',
+        iconPrev: 'chevronLeft',
+        iconNext: 'chevronRight',
         iconMore: 'more',
         iconMoreChevron: 'chevronDown',
         iconSave: 'save'
@@ -2178,7 +2351,10 @@
         if (el) el.innerHTML = ICONS[iconMap[id]] || '';
       });
       updateThemeButton();
-      aplicarSoloIndicadores(leerSoloIndicadores());
+      fichaModo = leerModoFicha();
+      trimActivo = leerTrimestre();
+      aplicarModoFicha();
+      window.addEventListener('scroll', onScrollNavFicha, { passive: true });
       // Guardar flota sobre la página: fuera de la barra (su desenfoque fijaría la posición a la barra)
       var btnSave = document.getElementById('btnSave');
       if (btnSave) document.body.appendChild(btnSave);
@@ -2379,9 +2555,13 @@
       var val = search ? search.value : '';
       var focused = search && document.activeElement === search;
       var pos = search ? search.selectionStart : 0;
+      var body = document.querySelector('.student-list-body');
+      var scroll = body ? body.scrollTop : 0;
+      if (search) state.searchQuery = val;
       renderListView();
+      var b2 = document.querySelector('.student-list-body');
+      if (b2) b2.scrollTop = scroll;
       var s2 = document.getElementById('searchInput');
-      if (s2 && val) { s2.value = val; filterStudents(); }
       if (s2 && focused) { s2.focus(); try { s2.setSelectionRange(pos, pos); } catch (e) {} }
     }
 
@@ -2495,6 +2675,7 @@
       var mySeq = yearSeq;
       state.view = 'list';
       renderListView();
+      restaurarPosicionLista();
       google.script.run
         .withSuccessHandler(function(students) {
           markSessionOk();
@@ -2542,7 +2723,7 @@
       html += '<div class="student-list-body">';
       html += '<div class="search-wrap">';
       html += '<span class="icon-search">' + ICONS.search + '</span>';
-      html += '<input class="search-input" id="searchInput" type="text" placeholder="Buscar alumno, curso, programa o docente..." oninput="filterStudents()">';
+      html += '<input class="search-input" id="searchInput" type="text" placeholder="Buscar alumno, curso, programa o docente..." aria-label="Buscar alumno" value="' + escAttr(state.searchQuery || '') + '" oninput="filterStudents()">';
       html += '</div>';
 
       // Course filter chips
@@ -2775,8 +2956,7 @@
     function closeTrash() { var w = document.getElementById('trashWrapper'); if (w) w.remove(); }
 
     function getFilteredStudents() {
-      var searchEl = document.getElementById('searchInput');
-      var q = searchEl ? searchEl.value.toLowerCase() : '';
+      var q = String(state.searchQuery || '').toLowerCase();
       return state.students.filter(function(s) {
         var matchesCourse = (state.courseFilter === 'Todos') || (courseOf(s) === state.courseFilter);
         var docentes = s.docentes || [];
@@ -2793,6 +2973,8 @@
     }
 
     function filterStudents() {
+      var searchEl = document.getElementById('searchInput');
+      if (searchEl) state.searchQuery = searchEl.value;
       document.getElementById('studentItems').innerHTML = renderStudentItems(getFilteredStudents());
     }
 
@@ -2868,7 +3050,10 @@
       }
     }
 
-    async function selectStudent(name) {
+    // opts.desdeNav: llega desde ‹ › de la barra (el foco se queda en el botón)
+    async function selectStudent(name, opts) {
+      opts = opts || {};
+      if (state.view === 'list') capturarContextoLista();
       if (!(await confirmLeave())) return;
       flushDraftTimer();
       draftLastSavedAt = null;
@@ -2895,8 +3080,14 @@
         var recovered = shownFrom ? false : await offerDraftRecovery(name);
         if (seq !== navSeq) return;
         if (!recovered) setBaselineFromCurrent();
+        var primera = !shownFrom;
         renderFormView();
         updateBadge();
+        if (primera) {
+          window.scrollTo(0, 0);
+          // Modo Evaluar: al primer indicador sin valorar del trimestre activo
+          irAPrimerPendiente(null, { instant: true, foco: !opts.desdeNav });
+        }
         shownFrom = from;
         if (recovered) showToast('Borrador local recuperado · recuerda guardar en Google Sheets', 'info');
       }
@@ -2929,6 +3120,7 @@
             }
           }
           startPresence(state.studentName, data ? others : null);
+          precargarVecinos();
         })
         .withFailureHandler(function(err) {
           if (seq !== navSeq) return;
@@ -2974,6 +3166,7 @@
       if (!recovered) setBaselineFromCurrent();
       renderFormView();
       updateBadge();
+      window.scrollTo(0, 0);
       if (recovered) {
         showToast('Borrador local recuperado · recuerda guardar en Google Sheets', 'info');
       } else {
@@ -3081,23 +3274,26 @@
 
       var selectedAreaNames = state.areas.map(function(a) { return a.name; });
 
-      // ─── Side Nav ───
-      var nav = '<nav class="side-nav">';
+      // ─── Side Nav ─── (botones reales; aria-current marca la sección visible)
+      var navLink = function(target, label, cls, extra) {
+        return '<button type="button" class="nav-link' + (cls ? ' ' + cls : '') + '" data-target="' + target + '"' + (extra || '') + ' onclick="scrollToId(\'' + target + '\')">' + label + '</button>';
+      };
+      var nav = '<nav class="side-nav" aria-label="Secciones de la ficha">';
       nav += '<div class="side-nav-title">Programa</div>';
-      nav += '<a href="#" onclick="event.preventDefault();scrollToId(\'secDatos\')">Datos del alumno</a>';
+      nav += navLink('secDatos', 'Datos del alumno');
       if (state.areas.length) {
-        nav += '<div class="side-nav-title side-nav-title--sub">Ámbitos</div>';
+        nav += '<div class="side-nav-title side-nav-title--sub">Ámbitos' + (modoEvaluar() ? ' · ' + trimActivo : '') + '</div>';
         state.areas.forEach(function(area, i) {
           var navColor = getAreaColor(area.name);
-          nav += '<a class="nav-area" style="--area-color:' + navColor.headerBg + '" href="#" onclick="event.preventDefault();scrollToId(\'area_' + i + '\')">' + escHtml(shortAreaName(area.name)) + '</a>';
+          nav += navLink('area_' + i, '<span class="nav-label">' + escHtml(shortAreaName(area.name)) + '</span><span class="nav-prog-wrap" id="navprog_' + i + '">' + renderNavProgreso(area) + '</span>', 'nav-area', ' style="--area-color:' + navColor.headerBg + '"');
         });
       }
       nav += '<div class="side-nav-title side-nav-title--sub">Evaluación</div>';
-      nav += '<a class="nav-section" href="#" onclick="event.preventDefault();scrollToId(\'secValoracion\')">Valoración inicial</a>';
-      nav += '<a class="nav-section" href="#" onclick="event.preventDefault();scrollToId(\'secSeg1T\')">Seguimiento 1T</a>';
-      nav += '<a class="nav-section" href="#" onclick="event.preventDefault();scrollToId(\'secSeg2T\')">Seguimiento 2T</a>';
-      nav += '<a class="nav-section" href="#" onclick="event.preventDefault();scrollToId(\'secSeg3T\')">Seguimiento 3T</a>';
-      nav += '<a class="nav-section" href="#" onclick="event.preventDefault();scrollToId(\'secInforme\')">Informe familias</a>';
+      nav += navLink('secValoracion', 'Valoración inicial', 'nav-section');
+      nav += navLink('secSeg1T', 'Seguimiento 1T', 'nav-section');
+      nav += navLink('secSeg2T', 'Seguimiento 2T', 'nav-section');
+      nav += navLink('secSeg3T', 'Seguimiento 3T', 'nav-section');
+      nav += navLink('secInforme', 'Informe familias', 'nav-section');
       nav += '</nav>';
 
       // ─── Main content ───
@@ -3176,6 +3372,7 @@
       document.querySelectorAll('.ind-obs-textarea, .list-textarea').forEach(function(ta) { autoResize(ta); });
 
       renderDocentesWidget();
+      marcarSeccionActiva();
     }
 
     function renderDocentesWidget() {
@@ -3431,32 +3628,38 @@
       var area = state.areas[areaIdx];
       var canRemove = area.objectives.length > 1;
 
+      var evaluar = modoEvaluar();
+
       var html = '<div class="obj-card" id="obj_' + obj.id + '">';
 
-      // Header
-      html += '<div class="obj-header" onclick="toggleObjective(\'' + obj.id + '\')">';
+      // Header: plegar/desplegar solo con su botón (el título se edita aparte)
+      html += '<div class="obj-header">';
       html += '<div style="display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1">';
       html += '<span class="obj-num" style="margin-top:2px">' + (index + 1) + '</span>';
       html += '<div style="display:flex;flex-direction:column;min-width:0;flex:1">';
-      html += '<span class="obj-title-text" contenteditable="true" spellcheck="true" role="textbox" aria-label="Título del objetivo"'
-           + ' data-placeholder="Escribe el objetivo..."'
-           + ' onclick="event.stopPropagation()"'
-           + ' onfocus="event.stopPropagation()"'
-           + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}"'
-           + ' oninput="updateObjTitle(\'' + obj.id + '\',this.textContent)">'
-           + escHtml(obj.title) + '</span>';
+      if (evaluar) {
+        html += '<span class="obj-title-text">' + (String(obj.title || '').trim() ? escHtml(obj.title) : '<span class="ind-sin-texto">Objetivo sin título</span>') + '</span>';
+      } else {
+        html += '<span class="obj-title-text" contenteditable="true" spellcheck="true" role="textbox" aria-label="' + escAttr('Título del objetivo ' + (index + 1)) + '"'
+             + ' data-placeholder="Escribe el objetivo..."'
+             + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}"'
+             + ' oninput="updateObjTitle(\'' + obj.id + '\',this.textContent)">'
+             + escHtml(obj.title) + '</span>';
+      }
       html += renderObjProgress(obj);
       html += '</div>';
       html += '</div>';
       html += '<div class="obj-actions">';
       var isFirst = index === 0;
       var isLast = index === area.objectives.length - 1;
+      if (!evaluar) {
       html += '<button class="btn-move-obj" onclick="event.stopPropagation();moveObjective(' + areaIdx + ',\'' + obj.id + '\',-1)" title="Subir objetivo" aria-label="Subir objetivo"' + (isFirst ? ' disabled' : '') + '>' + ICONS.arrowUp + '</button>';
       html += '<button class="btn-move-obj" onclick="event.stopPropagation();moveObjective(' + areaIdx + ',\'' + obj.id + '\',1)" title="Bajar objetivo" aria-label="Bajar objetivo"' + (isLast ? ' disabled' : '') + '>' + ICONS.arrowDown + '</button>';
       if (canRemove) {
         html += '<button class="btn-remove-obj" title="Eliminar objetivo" aria-label="Eliminar objetivo" onclick="event.stopPropagation();removeObjective(' + areaIdx + ',\'' + obj.id + '\')">' + ICONS.trash + '</button>';
       }
-      html += '<button type="button" class="obj-toggle" id="toggle_' + obj.id + '" aria-expanded="true" aria-controls="body_' + obj.id + '" aria-label="Plegar o desplegar objetivo" onclick="event.stopPropagation();toggleObjective(\'' + obj.id + '\')">' + ICONS.chevronDown + '</button>';
+      }
+      html += '<button type="button" class="obj-toggle" id="toggle_' + obj.id + '" aria-expanded="true" aria-controls="body_' + obj.id + '" aria-label="' + escAttr('Plegar o desplegar el objetivo ' + (index + 1)) + '" title="Plegar o desplegar" onclick="toggleObjective(\'' + obj.id + '\')">' + ICONS.chevronDown + '</button>';
       html += '</div></div>';
 
       // Body
@@ -3465,7 +3668,7 @@
       // Indicators
       html += '<div class="section section-indicators">';
       html += '<div class="section-header">';
-      html += '<div class="section-label">Indicadores de evaluación</div>';
+      html += '<div class="section-label">Indicadores de evaluación' + (evaluar ? ' · ' + trimActivo : '') + '</div>';
       html += '<div class="section-legend">';
       html += '<span><span class="eval-tag eval-tag-ni">NI</span> No iniciado</span>';
       html += '<span><span class="eval-tag eval-tag-ep">EP</span> En proceso</span>';
@@ -3474,6 +3677,7 @@
       html += '</div>';
       html += '</div>';
       html += renderDynamicList(obj.id, 'indicators', obj.indicators, 'Ej: Mantiene la atención durante 10-15 min...');
+      if (evaluar) html += renderPieEvaluar(obj);
       html += '</div>';
 
       // Contents (list of rich-text blocks)
@@ -3501,6 +3705,13 @@
     function renderDynamicList(objId, listType, items, placeholder) {
       var isIndicator = (listType === 'indicators');
       var html = '';
+      if (isIndicator && modoEvaluar()) {
+        // Solo lectura: una columna (trimestre activo), sin añadir, mover ni borrar
+        if (!items.length) return '<p class="ind-vacio">Este objetivo no tiene indicadores. Añádelos en modo Editar.</p>';
+        html += '<div class="dynamic-list" id="list_' + objId + '_' + listType + '">';
+        items.forEach(function(item, idx) { html += renderIndicadorEvaluar(objId, item, idx); });
+        return html + '</div>';
+      }
       if (isIndicator && items.length > 0) {
         var hasOne = items.length <= 1;
         // Espejo de la estructura de un .list-item para alinear las cabeceras
@@ -3704,8 +3915,17 @@
 
     function renderObjProgress(obj) {
       var total = (obj.indicators || []).length;
+      if (modoEvaluar()) {
+        var k = 'eval' + trimActivo;
+        var hechos = (obj.indicators || []).filter(function(i) { return (i[k] || '').trim(); }).length;
+        var pct = total ? Math.round(hechos * 100 / total) : 0;
+        return '<div class="obj-eval-row obj-eval-row--evaluar">' +
+          (total ? '<span class="obj-eval-count" title="Indicadores valorados en el ' + trimActivo + '">' + trimActivo + ' · ' + hechos + ' de ' + total + ' valorados</span>' +
+            '<span class="obj-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' : '') +
+          '</div>';
+      }
       var trims = ['1T', '2T', '3T'];
-      var html = '<div class="obj-eval-row" onclick="event.stopPropagation()">';
+      var html = '<div class="obj-eval-row">';
       trims.forEach(function(t) {
         var key = 'eval' + t;
         var value = obj[key] || '';
@@ -3773,6 +3993,7 @@
       pushUndo({ coalesce: true });
       found.obj[key] = value;
       paintEvalPick(document.querySelector('.eval-pick[data-objeval="' + objId + '|' + trimester + '"]'), value);
+      refreshObjFoot(found.obj);
       markDirty();
     }
 
@@ -3832,6 +4053,8 @@
       tmp.innerHTML = renderObjProgress(obj);
       var fresh = tmp.firstElementChild;
       if (fresh) prog.replaceWith(fresh);
+      refreshObjFoot(obj);
+      refreshNavProgreso();
     }
 
     /* ═══════════════════════════════════════════
@@ -4038,6 +4261,7 @@
       var save = document.getElementById('btnSave');
       if (save) save.hidden = !(state.view === 'form' && (state.dirty || state.saving));
       updateSaveState();
+      actualizarNavAlumnos();
     }
 
     function toggleObjective(objId) {
@@ -4543,6 +4767,10 @@
             return;
           }
 
+          if (renamed && state.navList) {
+            var ni = state.navList.indexOf(originalStudentName);
+            if (ni !== -1) state.navList[ni] = sentName;
+          }
           state.selectedStudent = sentName;
           state.isNew = false;
           state.lastSavedAt = Date.now();
@@ -5468,13 +5696,18 @@
 
     // «Más» de la ficha: lo que se usa pocas veces al año, y «Vaciar objetivos…» al final
     function openFichaMenu(btn, opts) {
+      // En móvil, Tema y Ajustes no caben en la barra: van aquí
+      var movil = window.matchMedia && matchMedia('(max-width: 600px)').matches;
       openMenu(btn, [
         { label: 'Copiar para Séneca', desc: 'Para pegarlo con la extensión de Chrome', icon: 'copy', action: copyForSeneca },
         { label: 'Importar en esta ficha…', desc: 'Sustituye ámbitos y objetivos por un programa pegado', icon: 'upload', action: importIntoCurrent },
-        { label: 'Imprimir…', icon: 'printer', action: openPrintOptions },
-        'sep',
+        { label: 'Imprimir…', icon: 'printer', action: openPrintOptions }
+      ].concat(movil ? ['sep',
+        { label: 'Tema: ' + THEME_LABELS[getThemePref()], desc: 'Automático, claro u oscuro', icon: 'sun', action: cycleTheme },
+        { label: 'Ajustes del centro', icon: 'settings', action: openSettings }
+      ] : []).concat(['sep',
         { label: 'Vaciar objetivos…', icon: 'trash', danger: true, action: clearForm }
-      ], Object.assign({ label: 'Más acciones de la ficha' }, opts));
+      ]), Object.assign({ label: 'Más acciones de la ficha' }, opts));
     }
 
     // «Importar ▾» de la lista de alumnos
@@ -6431,21 +6664,443 @@
       showToast('Ficha creada desde Séneca. Revisa y pulsa Guardar.', 'success', { duration: 6000 });
     }
 
-    /* ─── Solo indicadores (para evaluar) ─── */
-    // Preferencia de este navegador; si el almacenamiento falla, simplemente no se recuerda
-    function leerSoloIndicadores() {
-      try { return localStorage.getItem('pae_solo_indicadores') === '1'; } catch (e) { return false; }
+    /* ═══════════════════════════════════════════
+       MODO EVALUAR (un trimestre activo) · ALUMNO ANTERIOR/SIGUIENTE · PROGRESO
+       Solo cambia la presentación de la ficha: no toca el estado, el guardado,
+       la impresión ni «Copiar para Séneca».
+    ═══════════════════════════════════════════ */
+    var MODO_KEY = 'pae_modo_ficha';   // 'editar' | 'evaluar'
+    var TRIM_KEY = 'pae_trimestre';    // { t: '2T', base: '1T' } (base = trimestre del calendario al elegirlo)
+    var TRIMESTRES = ['1T', '2T', '3T'];
+    var fichaModo = 'editar';
+    var trimActivo = '1T';
+    var obsAbiertas = {}; // observaciones desplegadas en modo Evaluar (id del indicador → true)
+
+    function modoEvaluar() { return fichaModo === 'evaluar'; }
+
+    // Trimestre del calendario escolar: sep-dic → 1T, ene-mar → 2T, abr-ago → 3T
+    function trimestrePorFecha(d) {
+      var m = (d || new Date()).getMonth();
+      if (m >= 8) return '1T';
+      if (m <= 2) return '2T';
+      return '3T';
     }
-    function aplicarSoloIndicadores(on) {
-      document.body.classList.toggle('solo-indicadores', on);
-      var b = document.getElementById('btnSoloInd');
-      if (b) b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    function trimestreAnterior(t) { var i = TRIMESTRES.indexOf(t); return i > 0 ? TRIMESTRES[i - 1] : ''; }
+
+    // Preferencias de este navegador; si el almacenamiento falla, simplemente no se recuerdan.
+    // Si estaba activo el antiguo «Solo indicadores», se entra en Evaluar.
+    function leerModoFicha() {
+      try {
+        var v = localStorage.getItem(MODO_KEY);
+        if (v === 'editar' || v === 'evaluar') return v;
+        return localStorage.getItem('pae_solo_indicadores') === '1' ? 'evaluar' : 'editar';
+      } catch (e) { return 'editar'; }
     }
-    function toggleSoloIndicadores() {
-      var on = !document.body.classList.contains('solo-indicadores');
-      aplicarSoloIndicadores(on);
-      try { localStorage.setItem('pae_solo_indicadores', on ? '1' : '0'); } catch (e) {}
-      showToast(on ? 'Mostrando solo los indicadores para evaluar' : 'Mostrando el programa completo', 'info');
+    // El trimestre elegido se recuerda mientras dura ese trimestre del calendario;
+    // al empezar el siguiente se propone el nuevo.
+    function leerTrimestre() {
+      var cal = trimestrePorFecha(new Date());
+      try {
+        var o = JSON.parse(localStorage.getItem(TRIM_KEY) || 'null');
+        if (o && TRIMESTRES.indexOf(o.t) !== -1 && o.base === cal) return o.t;
+      } catch (e) {}
+      return cal;
+    }
+
+    function aplicarModoFicha() {
+      var ev = modoEvaluar();
+      document.body.classList.toggle('modo-evaluar', ev);
+      var be = document.getElementById('btnModoEditar');
+      var bv = document.getElementById('btnModoEvaluar');
+      if (be) be.setAttribute('aria-pressed', ev ? 'false' : 'true');
+      if (bv) bv.setAttribute('aria-pressed', ev ? 'true' : 'false');
+      var seg = document.getElementById('segTrim');
+      if (seg) {
+        seg.hidden = !ev;
+        seg.querySelectorAll('[data-trim]').forEach(function(b) {
+          b.setAttribute('aria-pressed', b.getAttribute('data-trim') === trimActivo ? 'true' : 'false');
+        });
+      }
+    }
+
+    // Redibuja la ficha manteniendo a la vista el objetivo que se estaba mirando
+    function redibujarFichaConservandoPosicion() {
+      if (state.view !== 'form') return;
+      var top = (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--header-offset'), 10) || 0) + 8;
+      var anchor = null, offset = 0;
+      var cards = document.querySelectorAll('.obj-card, .area-wrap, .card, .followup-card');
+      for (var i = 0; i < cards.length; i++) {
+        var r = cards[i].getBoundingClientRect();
+        if (r.bottom > top + 40 && cards[i].id) { anchor = cards[i].id; offset = r.top; break; }
+      }
+      syncDomFieldsToState();
+      renderFormView();
+      var el = anchor && document.getElementById(anchor);
+      if (el) window.scrollBy(0, el.getBoundingClientRect().top - offset);
+    }
+
+    function setModoFicha(modo) {
+      if (modo !== 'editar' && modo !== 'evaluar') return;
+      if (modo === fichaModo) return;
+      fichaModo = modo;
+      try { localStorage.setItem(MODO_KEY, modo); localStorage.removeItem('pae_solo_indicadores'); } catch (e) {}
+      aplicarModoFicha();
+      redibujarFichaConservandoPosicion();
+      showToast(modo === 'evaluar' ? 'Modo Evaluar: solo los indicadores del ' + trimActivo : 'Modo Editar: programa completo', 'info');
+    }
+
+    function setTrimestre(t) {
+      if (TRIMESTRES.indexOf(t) === -1) return;
+      try { localStorage.setItem(TRIM_KEY, JSON.stringify({ t: t, base: trimestrePorFecha(new Date()) })); } catch (e) {}
+      if (t === trimActivo) return;
+      trimActivo = t;
+      aplicarModoFicha();
+      if (modoEvaluar()) redibujarFichaConservandoPosicion();
+    }
+
+    /* ─── Indicadores en modo Evaluar ─── */
+    function renderEvalTag(v) {
+      return v ? '<span class="eval-tag eval-tag-' + v.toLowerCase() + '">' + v + '</span>' : '<span class="ind-prev-vacio">sin valorar</span>';
+    }
+
+    // Fila de indicador en modo Evaluar: texto en solo lectura, valoración del trimestre anterior
+    // debajo, una sola columna de botones y observaciones plegadas si están vacías.
+    function renderIndicadorEvaluar(objId, item, idx) {
+      var t = trimActivo, prev = trimestreAnterior(t);
+      var html = '<div class="list-item-wrap ind-evaluar" data-item-id="' + item.id + '">';
+      html += '<div class="list-item">';
+      html += '<span class="list-num">' + (idx + 1) + '</span>';
+      html += '<div class="ind-texto">' + (String(item.text || '').trim() ? escHtml(item.text) : '<span class="ind-sin-texto">Indicador sin texto</span>');
+      if (prev) html += '<span class="ind-prev">' + prev + ': ' + renderEvalTag(item['eval' + prev] || '') + '</span>';
+      html += '</div>';
+      html += '<div class="eval-group"><div class="eval-col">';
+      html += '<span class="eval-mobile-label" aria-hidden="true">' + t + '</span>';
+      html += renderEvalButtons(objId, item.id, t, item['eval' + t] || '', idx + 1);
+      html += '</div></div>';
+      html += '</div>';
+      html += '<div class="ind-obs-wrap" id="obsw_' + item.id + '">' + renderObservacionEvaluar(objId, item, idx) + '</div>';
+      html += '</div>';
+      return html;
+    }
+
+    function renderObservacionEvaluar(objId, item, idx) {
+      var abierta = obsAbiertas[item.id] || String(item.observaciones || '').trim();
+      if (!abierta) {
+        return '<button type="button" class="btn-obs-add" aria-label="' + escAttr('Añadir observación al indicador ' + (idx + 1)) + '" onclick="abrirObservacion(\'' + objId + '\',\'' + item.id + '\',' + idx + ')">' + svgIcon('plus') + ' Observación</button>';
+      }
+      return '<textarea class="ind-obs-textarea" rows="1" aria-label="' + escAttr('Observaciones del indicador ' + (idx + 1)) + '" placeholder="Observaciones del indicador..." oninput="autoResize(this);updateIndicatorObs(\'' + objId + '\',\'' + item.id + '\',this.value)" onblur="plegarObservacionVacia(\'' + objId + '\',\'' + item.id + '\',' + idx + ')">' + escHtml(item.observaciones || '') + '</textarea>';
+    }
+
+    function abrirObservacion(objId, itemId, idx) {
+      var found = findObjInAreas(objId);
+      var item = found && found.obj.indicators.find(function(i) { return i.id === itemId; });
+      var wrap = document.getElementById('obsw_' + itemId);
+      if (!item || !wrap) return;
+      obsAbiertas[itemId] = true;
+      wrap.innerHTML = renderObservacionEvaluar(objId, item, idx);
+      var ta = wrap.querySelector('textarea');
+      if (ta) { autoResize(ta); ta.focus(); }
+    }
+
+    // Una observación abierta y vacía se vuelve a plegar al salir de ella
+    function plegarObservacionVacia(objId, itemId, idx) {
+      var found = findObjInAreas(objId);
+      var item = found && found.obj.indicators.find(function(i) { return i.id === itemId; });
+      if (!item || String(item.observaciones || '').trim()) return;
+      delete obsAbiertas[itemId];
+      setTimeout(function() {
+        var wrap = document.getElementById('obsw_' + itemId);
+        if (wrap && !wrap.contains(document.activeElement)) wrap.innerHTML = renderObservacionEvaluar(objId, item, idx);
+      }, 0);
+    }
+
+    /* ─── Pie del objetivo en modo Evaluar: copiar del trimestre anterior y valoración propuesta ─── */
+    function indicadoresACopiar(obj, t) {
+      var prev = trimestreAnterior(t);
+      if (!prev) return [];
+      return (obj.indicators || []).filter(function(i) { return !i['eval' + t] && i['eval' + prev]; });
+    }
+
+    // Valoración del objetivo propuesta: solo si todos sus indicadores del trimestre están valorados.
+    // Todos C → C; todos NI → NI; cualquier mezcla → EP.
+    function valoracionPropuesta(obj, t) {
+      var inds = obj.indicators || [];
+      var key = 'eval' + t;
+      var faltan = inds.filter(function(i) { return !i[key]; }).length;
+      if (!inds.length || faltan) return { faltan: faltan, valor: '' };
+      var todos = function(v) { return inds.every(function(i) { return i[key] === v; }); };
+      return { faltan: 0, valor: todos('C') ? 'C' : todos('NI') ? 'NI' : 'EP' };
+    }
+
+    function renderBotonCopiar(obj) {
+      var t = trimActivo, prev = trimestreAnterior(t);
+      if (!prev) return '';
+      var n = indicadoresACopiar(obj, t).length;
+      return '<button type="button" class="btn-foot" id="copy_' + obj.id + '"' + (n ? '' : ' disabled') +
+        ' title="' + escAttr(n ? 'Solo rellena los indicadores sin valorar en el ' + t : 'No hay indicadores vacíos con valoración en el ' + prev) + '"' +
+        ' onclick="copiarTrimestreAnterior(\'' + obj.id + '\')">' + svgIcon('copy') +
+        ' Copiar valoraciones del ' + prev + ' a los vacíos' + (n ? ' (' + n + ')' : '') + '</button>';
+    }
+
+    function renderSugerencia(obj) {
+      var t = trimActivo;
+      var p = valoracionPropuesta(obj, t);
+      if (!(obj.indicators || []).length) return '';
+      if (p.faltan) {
+        return 'Falta' + (p.faltan === 1 ? ' 1 indicador' : 'n ' + p.faltan + ' indicadores') + ' para proponer una valoración';
+      }
+      var h = 'Según los indicadores: ' + renderEvalTag(p.valor);
+      if ((obj['eval' + t] || '') === p.valor) return h + ' <span class="sug-ok">' + svgIcon('check') + ' Coincide</span>';
+      return h + ' <button type="button" class="btn-sug" onclick="aplicarPropuesta(\'' + obj.id + '\')">Usar ' + p.valor + '</button>';
+    }
+
+    function renderPieEvaluar(obj) {
+      var t = trimActivo;
+      var html = '<div class="obj-eval-foot" id="foot_' + obj.id + '">';
+      html += '<div class="obj-foot-actions">' + renderBotonCopiar(obj);
+      html += '<button type="button" class="btn-foot btn-foot-next" onclick="irAPrimerPendiente(\'' + obj.id + '\')">Siguiente objetivo sin terminar ' + svgIcon('chevronRight') + '</button>';
+      html += '</div>';
+      html += '<div class="obj-global"><span class="obj-global-label" id="globlbl_' + obj.id + '">Valoración del objetivo (' + t + ')</span>';
+      html += renderObjEvalPick(obj.id, t, obj['eval' + t] || '');
+      html += '<span class="obj-sugerencia" id="sug_' + obj.id + '" aria-live="polite">' + renderSugerencia(obj) + '</span>';
+      html += '</div></div>';
+      return html;
+    }
+
+    // Actualiza el botón de copiar y la propuesta sin redibujar (conserva el foco)
+    function refreshObjFoot(obj) {
+      if (!modoEvaluar()) return;
+      var copy = document.getElementById('copy_' + obj.id);
+      if (copy) {
+        var tmp = document.createElement('div');
+        tmp.innerHTML = renderBotonCopiar(obj);
+        var fresh = tmp.firstElementChild;
+        if (fresh) {
+          if (document.activeElement === copy && fresh.disabled) {
+            var next = copy.parentNode.querySelector('.btn-foot-next');
+            copy.replaceWith(fresh);
+            if (next) next.focus();
+          } else {
+            var hadFocus = document.activeElement === copy;
+            copy.replaceWith(fresh);
+            if (hadFocus) fresh.focus();
+          }
+        }
+      }
+      var sug = document.getElementById('sug_' + obj.id);
+      if (sug) {
+        var html = renderSugerencia(obj);
+        if (sug.innerHTML !== html) sug.innerHTML = html;
+      }
+    }
+
+    function aplicarPropuesta(objId) {
+      var found = findObjInAreas(objId);
+      if (!found) return;
+      var p = valoracionPropuesta(found.obj, trimActivo);
+      if (!p.valor) return;
+      updateObjEval(objId, trimActivo, p.valor, true);
+      var pick = document.querySelector('.eval-pick[data-objeval="' + objId + '|' + trimActivo + '"]');
+      var on = pick && pick.querySelector('.eval-btn[aria-pressed="true"]');
+      if (on) on.focus();
+    }
+
+    // Rellena solo los indicadores vacíos del trimestre activo con la valoración del anterior.
+    // Un único pushUndo: Ctrl+Z y el «Deshacer» del aviso deshacen toda la copia.
+    function copiarTrimestreAnterior(objId) {
+      var found = findObjInAreas(objId);
+      if (!found) return;
+      var t = trimActivo, prev = trimestreAnterior(t);
+      var lista = indicadoresACopiar(found.obj, t);
+      if (!prev || !lista.length) return;
+      pushUndo();
+      lista.forEach(function(i) {
+        i['eval' + t] = i['eval' + prev];
+        paintEvalPick(document.querySelector('.eval-pick[data-eval="' + objId + '|' + i.id + '|' + t + '"]'), i['eval' + t]);
+      });
+      refreshObjProgress(found.obj);
+      markDirty();
+      var n = lista.length;
+      showToast((n === 1 ? '1 indicador copiado' : n + ' indicadores copiados') + ' del ' + prev + '. Revísalos', 'success',
+        { action: 'Deshacer', onAction: undo, duration: 8000 });
+    }
+
+    /* ─── Primer indicador sin valorar ─── */
+    function primerPendienteDesde(objIdDespues) {
+      var key = 'eval' + trimActivo;
+      var pasado = !objIdDespues;
+      for (var a = 0; a < state.areas.length; a++) {
+        var objs = state.areas[a].objectives;
+        for (var o = 0; o < objs.length; o++) {
+          if (!pasado) { if (objs[o].id === objIdDespues) pasado = true; continue; }
+          var ind = (objs[o].indicators || []).find(function(i) { return !i[key]; });
+          if (ind) return { obj: objs[o], item: ind };
+        }
+      }
+      return null;
+    }
+
+    // Lleva al primer indicador sin valorar del trimestre activo (después de objIdDespues, si se da).
+    // opts.foco = false: solo desplaza (al cambiar de alumno con ‹ ›, el foco se queda en el botón).
+    function irAPrimerPendiente(objIdDespues, opts) {
+      opts = opts || {};
+      if (!modoEvaluar()) return false;
+      // Desde un objetivo: el siguiente pendiente; si no hay más abajo, se vuelve al principio
+      var p = primerPendienteDesde(objIdDespues || null) || (objIdDespues ? primerPendienteDesde(null) : null);
+      if (!p) {
+        if (objIdDespues) showToast('Todos los indicadores del ' + trimActivo + ' están valorados', 'success');
+        return false;
+      }
+      var body = document.getElementById('body_' + p.obj.id);
+      if (body && body.classList.contains('hidden')) toggleObjective(p.obj.id);
+      var group = document.querySelector('.eval-pick[data-eval="' + p.obj.id + '|' + p.item.id + '|' + trimActivo + '"]');
+      if (!group) return false;
+      var wrap = group.closest('.list-item-wrap') || group;
+      wrap.scrollIntoView({ block: 'center', behavior: opts.instant ? 'auto' : 'smooth' });
+      if (opts.foco !== false) {
+        var btn = group.querySelector('.eval-btn');
+        if (btn) btn.focus({ preventScroll: true });
+      }
+      return true;
+    }
+
+    /* ─── Navegación lateral: progreso por ámbito y sección activa ─── */
+    function progresoAmbito(area) {
+      var key = 'eval' + trimActivo, total = 0, hechos = 0;
+      area.objectives.forEach(function(o) {
+        (o.indicators || []).forEach(function(i) { total++; if (i[key]) hechos++; });
+      });
+      return { hechos: hechos, total: total };
+    }
+
+    function renderNavProgreso(area) {
+      if (!modoEvaluar()) return '';
+      var p = progresoAmbito(area);
+      if (!p.total) return '';
+      var completo = p.hechos === p.total;
+      return '<span class="nav-prog' + (completo ? ' is-complete' : '') + '" aria-hidden="true">' + (completo ? '✓ ' : '') + p.hechos + '/' + p.total + '</span>' +
+        '<span class="sr-only">, ' + p.hechos + ' de ' + p.total + ' indicadores valorados en el ' + trimActivo + '</span>';
+    }
+
+    function refreshNavProgreso() {
+      state.areas.forEach(function(area, i) {
+        var el = document.getElementById('navprog_' + i);
+        if (el) { var h = renderNavProgreso(area); if (el.innerHTML !== h) el.innerHTML = h; }
+      });
+    }
+
+    // Marca con aria-current la sección visible (la última cuyo inicio ha pasado bajo la cabecera)
+    var navFichaRaf = 0;
+    function onScrollNavFicha() {
+      if (state.view !== 'form' || navFichaRaf) return;
+      navFichaRaf = requestAnimationFrame(function() { navFichaRaf = 0; marcarSeccionActiva(); });
+    }
+    function marcarSeccionActiva() {
+      var nav = document.querySelector('.side-nav');
+      if (!nav) return;
+      var links = Array.prototype.slice.call(nav.querySelectorAll('.nav-link[data-target]'));
+      // Activa: la última sección que empieza en el tercio superior de lo visible
+      var cab = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--header-offset'), 10) || 0;
+      var limite = cab + Math.max(90, (window.innerHeight - cab) * 0.35);
+      var activo = links[0] || null;
+      links.forEach(function(l) {
+        var sec = document.getElementById(l.getAttribute('data-target'));
+        if (sec && sec.getBoundingClientRect().top <= limite) activo = l;
+      });
+      // Al final de la página, la última sección
+      if ((window.innerHeight + window.scrollY) >= document.documentElement.scrollHeight - 4 && links.length) activo = links[links.length - 1];
+      links.forEach(function(l) {
+        if (l === activo) { if (l.getAttribute('aria-current') !== 'true') l.setAttribute('aria-current', 'true'); }
+        else if (l.hasAttribute('aria-current')) l.removeAttribute('aria-current');
+      });
+      // Barra horizontal (tableta y móvil): que la sección activa quede a la vista
+      if (activo && nav.scrollWidth > nav.clientWidth + 1) {
+        var l0 = activo.offsetLeft, l1 = l0 + activo.offsetWidth;
+        if (l0 < nav.scrollLeft || l1 > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = Math.max(0, l0 - 12);
+      }
+    }
+
+    /* ─── Alumno anterior / siguiente ─── */
+    // state.navList: nombres de la lista tal como estaba filtrada al abrir la ficha desde ella
+    function capturarContextoLista() {
+      state.navList = getFilteredStudents().map(function(s) { return s.name; });
+      var body = document.querySelector('.student-list-body');
+      state.listScroll = body ? body.scrollTop : 0;
+    }
+
+    function vecinosAlumno() {
+      var list = state.navList || [];
+      var idx = (!state.isNew && state.selectedStudent) ? list.indexOf(state.selectedStudent) : -1;
+      return { idx: idx, total: list.length, prev: idx > 0 ? list[idx - 1] : '', next: idx >= 0 && idx < list.length - 1 ? list[idx + 1] : '' };
+    }
+
+    function actualizarNavAlumnos() {
+      var v = vecinosAlumno();
+      var mostrar = state.view === 'form' && v.idx >= 0 && v.total > 1;
+      var bp = document.getElementById('btnAlumnoAnterior');
+      var bn = document.getElementById('btnAlumnoSiguiente');
+      var pos = document.getElementById('badgePos');
+      // Si el botón pulsado se desactiva (primer o último alumno), el foco pasa al otro
+      var foco = document.activeElement;
+      var pierdeFoco = (foco === bp && (!mostrar || !v.prev)) || (foco === bn && (!mostrar || !v.next));
+      [[bp, v.prev, 'Alumno anterior', 'Anterior'], [bn, v.next, 'Alumno siguiente', 'Siguiente']].forEach(function(x) {
+        var b = x[0];
+        if (!b) return;
+        b.hidden = !mostrar;
+        b.disabled = !x[1];
+        b.setAttribute('aria-label', x[1] ? x[2] + ': ' + x[1] : x[2] + ' (no hay)');
+        b.title = x[1] ? x[3] + ': ' + x[1] : 'No hay alumno ' + (x[3] === 'Anterior' ? 'anterior' : 'siguiente') + ' en la lista';
+      });
+      if (pos) {
+        pos.textContent = mostrar ? (v.idx + 1) + ' de ' + v.total : '';
+        pos.style.display = mostrar ? '' : 'none';
+      }
+      if (pierdeFoco) {
+        var otro = foco === bp ? bn : bp;
+        if (otro && !otro.hidden && !otro.disabled) otro.focus();
+      }
+    }
+
+    function irAlumnoVecino(dir) {
+      var v = vecinosAlumno();
+      var name = dir < 0 ? v.prev : v.next;
+      if (!name) return;
+      selectStudent(name, { desdeNav: true });
+    }
+
+    // Precarga en segundo plano los alumnos vecinos para que ‹ › sean instantáneos
+    function precargarVecinos() {
+      var v = vecinosAlumno();
+      [v.next, v.prev].forEach(function(name) {
+        if (!name || studentCache[studentCacheKey(name)]) return;
+        var key = studentCacheKey(name);
+        google.script.run
+          .withSuccessHandler(function(data) {
+            if (data && !studentCache[key]) { delete data.presence; studentCache[key] = data; }
+          })
+          .withFailureHandler(function() {})
+          .getStudentData(name, state.activeYearId, false);
+      });
+    }
+
+    // Al volver a la lista: misma búsqueda, misma posición y el alumno recién visto a la vista
+    function restaurarPosicionLista() {
+      var body = document.querySelector('.student-list-body');
+      if (body && state.listScroll) body.scrollTop = state.listScroll;
+      if (!state.selectedStudent) return;
+      var items = document.querySelectorAll('#studentItems .student-item');
+      for (var i = 0; i < items.length; i++) {
+        var nm = items[i].querySelector('.name');
+        if (nm && nm.textContent === state.selectedStudent) {
+          items[i].classList.add('selected');
+          if (body) {
+            var r = items[i].getBoundingClientRect(), rb = body.getBoundingClientRect();
+            if (r.top < rb.top || r.bottom > rb.bottom) body.scrollTop += (r.top - rb.top) - 20;
+          }
+          items[i].focus({ preventScroll: true });
+          break;
+        }
+      }
     }
 
     /* ─── Copiar para Séneca ─── */
