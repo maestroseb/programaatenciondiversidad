@@ -778,6 +778,7 @@
       background: var(--verde-acento); border-radius: 2px;
     }
     .section-indicators .section-label::before { background: var(--ambar); }
+    .btn-link-fin { margin-top: 6px; padding: 4px 0; background: none; border: 0; color: var(--verde-medio, #2e7d32); font: inherit; font-size: var(--fs-sm); font-weight: 700; text-decoration: underline; cursor: pointer; }
     /* Modo «Solo indicadores»: para evaluar, oculta todo lo que no se valora */
     @media screen {
       body.solo-indicadores .section-contents,
@@ -2810,6 +2811,7 @@
       state.seguimiento2T = '';
       state.seguimiento3T = '';
       state.pe = emptyPe();
+      state.pe.fechaFinVigencia = finVigenciaPorDefecto();
       state.informeFamilias = { indicadores: [], evaluaciones: [] };
       state.view = 'form';
       setBaselineFromCurrent();
@@ -3669,7 +3671,12 @@
       h += '<div class="grid-pe">';
       h += '<div><label class="field-label" for="peUnidad">Unidad / grupo</label><input class="field-input" id="peUnidad" value="' + escAttr(pe.unidad) + '" placeholder="Ej.: 1ºB" oninput="onPeChange(\'unidad\',this.value)"></div>';
       h += '<div><label class="field-label" for="peFechaElab">Fecha de elaboración</label><input class="field-input" type="date" id="peFechaElab" value="' + escAttr(pe.fechaElaboracion) + '" onchange="onPeChange(\'fechaElaboracion\',this.value)"></div>';
-      h += '<div><label class="field-label" for="peFechaFin">Fin de vigencia</label><input class="field-input" type="date" id="peFechaFin" value="' + escAttr(pe.fechaFinVigencia) + '" onchange="onPeChange(\'fechaFinVigencia\',this.value);renderFormView()"></div>';
+      var finDef = finVigenciaPorDefecto();
+      h += '<div><label class="field-label" for="peFechaFin">Fin de vigencia</label><input class="field-input" type="date" id="peFechaFin" value="' + escAttr(pe.fechaFinVigencia) + '" onchange="onPeChange(\'fechaFinVigencia\',this.value);renderFormView()">';
+      if (pe.fechaFinVigencia !== finDef) {
+        h += '<button type="button" class="btn-link-fin" onclick="usarFinPorDefecto()">' + (pe.fechaFinVigencia ? 'Corregir a ' : 'Poner ') + escHtml(fmtDateEs(finDef)) + ' (fin del curso)</button>';
+      }
+      h += '</div>';
       h += '</div>';
       h += '<div style="margin-top:12px"><label class="field-label" for="peProf">Profesionales implicados</label><textarea class="field-input pe-textarea" id="peProf" rows="4" placeholder="Tutor/a: …&#10;PT: …&#10;EOE: …" oninput="onPeChange(\'profesionales\',this.value)">' + escHtml(pe.profesionales) + '</textarea></div>';
       h += '</div></div>';
@@ -3677,6 +3684,22 @@
     }
 
     // Estado de vigencia del PE: vencido o a punto de vencer (≤ 30 días)
+    // Todos los PE terminan el 31 de agosto del curso académico activo (2026/2027 → 2027-08-31)
+    function finVigenciaPorDefecto() {
+      var label = String((state.config && state.config.cursoEscolar) || getCurrentSchoolYear());
+      var m = label.match(/(\d{4})\s*[\/\-–]\s*(\d{2,4})/);
+      var fin;
+      if (m) fin = m[2].length === 2 ? +(m[1].slice(0, 2) + m[2]) : +m[2];
+      else if ((m = label.match(/\d{4}/))) fin = +m[0] + 1;
+      else fin = +getCurrentSchoolYear().split('/')[1];
+      return fin + '-08-31';
+    }
+
+    function usarFinPorDefecto() {
+      onPeChange('fechaFinVigencia', finVigenciaPorDefecto());
+      renderFormView();
+    }
+
     function vigenciaInfo(fecha) {
       if (!fecha || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return null;
       var p = fecha.split('-');
@@ -5835,7 +5858,7 @@
       };
       var out = {
         studentName: String(j.alumno || '').trim(), course: String(j.curso || '').trim(), rawCourse: String(j.curso || '').trim(),
-        unidad: String(j.unidad || '').trim(), fechaElaboracion: String(j.fechaElaboracion || '').trim(), fechaFinVigencia: String(j.fechaFinVigencia || '').trim(),
+        unidad: String(j.unidad || '').trim(), fechaElaboracion: String(j.fechaElaboracion || '').trim(), fechaFinVigencia: String(j.fechaFinVigencia || '').trim() || finVigenciaPorDefecto(),
         profesionales: [], unrecognized: [], emptyAreas: [], areas: []
       };
       j.ambitos.forEach(function(a) {
