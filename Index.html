@@ -1655,6 +1655,24 @@
     .eval-tag-ep { background: var(--ambar-light); color: var(--ambar-dark); }
     .eval-tag-c  { background: var(--verde-tint-dark); color: var(--c-heading); }
 
+    /* Editar: resumen de la valoración en solo lectura (pulsar lleva a Evaluar ese trimestre) */
+    .resumen-eval { display: flex; gap: 4px; flex-shrink: 0; align-self: center; }
+    .resumen-trim {
+      display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 2px 6px;
+      background: transparent; border: 1px solid transparent; border-radius: var(--radio);
+      font: inherit; font-size: var(--fs-sm); color: var(--gris-500); cursor: pointer;
+    }
+    .resumen-trim:hover { border-color: var(--gris-200); background: var(--gris-50); }
+    .resumen-trim:focus-visible { outline: 2px solid var(--verde-acento); outline-offset: 1px; }
+    .resumen-trim-lbl { font-weight: 700; }
+    .resumen-trim-vacio { min-width: 22px; text-align: center; color: var(--gris-400); }
+    .ind-obs-lectura { margin: -2px 0 8px 36px; font-size: var(--fs-sm); color: var(--gris-500); font-style: italic; }
+    .ind-obs-lectura span { font-style: normal; font-weight: 700; }
+    @media (max-width: 600px) {
+      .resumen-eval { width: 100%; justify-content: flex-start; margin-left: 28px; }
+      .resumen-trim { min-height: 44px; padding: 4px 10px; }
+    }
+
     /* Indicadores en modo Evaluar: texto en solo lectura y una sola columna */
     .ind-evaluar { padding: 6px 4px; border-top: 1px solid var(--gris-200); border-radius: var(--radio); }
     .ind-evaluar:first-child { border-top-color: transparent; }
@@ -3673,7 +3691,8 @@
       html += '<span><span class="eval-tag eval-tag-ni">NI</span> No iniciado</span>';
       html += '<span><span class="eval-tag eval-tag-ep">EP</span> En proceso</span>';
       html += '<span><span class="eval-tag eval-tag-c">C</span> Conseguido</span>';
-      html += '<span class="section-legend-hint">Pulsa otra vez para quitarla</span>';
+      html += evaluar ? '<span class="section-legend-hint">Pulsa otra vez para quitarla</span>'
+        : '<span class="section-legend-hint">Pulsa un trimestre para evaluarlo</span>';
       html += '</div>';
       html += '</div>';
       html += renderDynamicList(obj.id, 'indicators', obj.indicators, 'Ej: Mantiene la atención durante 10-15 min...');
@@ -3712,22 +3731,6 @@
         items.forEach(function(item, idx) { html += renderIndicadorEvaluar(objId, item, idx); });
         return html + '</div>';
       }
-      if (isIndicator && items.length > 0) {
-        var hasOne = items.length <= 1;
-        // Espejo de la estructura de un .list-item para alinear las cabeceras
-        // exactamente sobre los botones NI · EP · C, independientemente de los botones a la derecha.
-        html += '<div class="list-item indicator-headers">';
-        html += '<span class="list-num" aria-hidden="true" style="visibility:hidden">0</span>';
-        html += '<span style="flex:1"></span>';
-        html += '<div class="eval-group" style="margin-top:0">';
-        html += '<span class="eval-label">1T</span>';
-        html += '<span class="eval-label">2T</span>';
-        html += '<span class="eval-label">3T</span>';
-        html += '</div>';
-        html += '<span class="list-move-group" aria-hidden="true" style="visibility:hidden;width:24px;height:0;margin:0;flex-shrink:0"></span>';
-        if (!hasOne) html += '<span aria-hidden="true" style="width:28px;flex-shrink:0"></span>';
-        html += '</div>';
-      }
       var soloClass = (items.length <= 1) ? ' has-one' : '';
       html += '<div class="dynamic-list' + soloClass + '" id="list_' + objId + '_' + listType + '">';
       items.forEach(function(item, idx) {
@@ -3744,17 +3747,7 @@
       html += '<div class="list-item">';
       html += '<span class="list-num">' + (idx + 1) + '</span>';
       html += '<textarea class="list-textarea" rows="1" placeholder="' + escAttr(placeholder) + '" oninput="autoResize(this);updateListItem(\'' + objId + '\',\'' + listType + '\',\'' + item.id + '\',this.value)">' + escHtml(item.text) + '</textarea>';
-      if (isIndicator) {
-        html += '<div class="eval-group">';
-        ['1T', '2T', '3T'].forEach(function(t) {
-          // La etiqueta del trimestre solo se ve en móvil (en escritorio hay cabeceras de columna)
-          html += '<div class="eval-col">';
-          html += '<span class="eval-mobile-label" aria-hidden="true">' + t + '</span>';
-          html += renderEvalButtons(objId, item.id, t, item['eval' + t] || '', idx + 1);
-          html += '</div>';
-        });
-        html += '</div>';
-      }
+      if (isIndicator) html += renderResumenEval(item, 'Indicador ' + (idx + 1));
       if (isIndicator) {
         var isFirst = idx === 0;
         var isLast = (typeof total === 'number') ? (idx === total - 1) : false;
@@ -3765,10 +3758,9 @@
       }
       html += '<button class="btn-remove-item" title="Eliminar" aria-label="Eliminar" onclick="removeListItem(\'' + objId + '\',\'' + listType + '\',\'' + item.id + '\')">' + ICONS.x + '</button>';
       html += '</div>';
-      if (isIndicator) {
-        html += '<div style="margin-left:28px;margin-bottom:8px">';
-        html += '<textarea class="ind-obs-textarea" rows="1" placeholder="Observaciones del indicador..." oninput="autoResize(this);updateIndicatorObs(\'' + objId + '\',\'' + item.id + '\',this.value)">' + escHtml(item.observaciones || '') + '</textarea>';
-        html += '</div>';
+      // En Editar las observaciones solo se leen; se escriben en modo Evaluar
+      if (isIndicator && String(item.observaciones || '').trim()) {
+        html += '<p class="ind-obs-lectura"><span>Observaciones:</span> ' + escHtml(item.observaciones) + '</p>';
       }
       html += '</div>';
       return html;
@@ -3931,8 +3923,7 @@
         var value = obj[key] || '';
         var doneCount = obj.indicators ? obj.indicators.filter(function(i) { return (i[key] || '').trim(); }).length : 0;
         html += '<div class="obj-eval-item">';
-        html += '<span class="obj-eval-label">' + t + '</span>';
-        html += renderObjEvalPick(obj.id, t, value);
+        html += renderResumenTrim(t, value, 'Objetivo');
         if (total > 0) {
           html += '<span class="obj-eval-count" title="Indicadores evaluados">' + doneCount + '/' + total + '</span>';
         }
@@ -3940,6 +3931,25 @@
       });
       html += '</div>';
       return html;
+    }
+
+    /* ─── Editar: la valoración ya hecha se ve en solo lectura; un clic lleva a evaluarla ─── */
+    function renderResumenTrim(t, v, quien) {
+      var txt = v ? v : '—';
+      return '<button type="button" class="resumen-trim" onclick="evaluarTrimestre(\'' + t + '\')"'
+        + ' title="Evaluar el ' + t + '" aria-label="' + escAttr(quien + ', ' + t + ': ' + (v || 'sin valorar') + '. Evaluar el ' + t) + '">'
+        + '<span class="resumen-trim-lbl">' + t + '</span>'
+        + (v ? '<span class="eval-tag eval-tag-' + v.toLowerCase() + '">' + v + '</span>' : '<span class="resumen-trim-vacio">' + txt + '</span>')
+        + '</button>';
+    }
+    function renderResumenEval(item, quien) {
+      return '<div class="resumen-eval">' + ['1T', '2T', '3T'].map(function(t) {
+        return renderResumenTrim(t, item['eval' + t] || '', quien);
+      }).join('') + '</div>';
+    }
+    function evaluarTrimestre(t) {
+      setTrimestre(t);
+      setModoFicha('evaluar');
     }
 
     /* ─── Valoración con botones NI · EP · C (un clic; volver a pulsar el activo la quita) ─── */
