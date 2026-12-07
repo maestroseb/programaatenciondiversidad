@@ -1633,6 +1633,7 @@
     .ficha-modo { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radio); background: var(--c-ctrl-bg); }
     .seg[hidden] { display: none; }
+    .seg.seg-reservado { visibility: hidden; }
     .seg-btn {
       border: none; background: transparent; color: var(--gris-700); cursor: pointer;
       font-family: inherit; font-size: var(--fs-base); font-weight: 700; white-space: nowrap;
@@ -1957,7 +1958,7 @@
                 <button type="button" class="seg-btn" id="btnModoEditar" aria-pressed="true" onclick="setModoFicha('editar')" title="Ver y editar el programa completo">Editar</button>
                 <button type="button" class="seg-btn" id="btnModoEvaluar" aria-pressed="false" onclick="setModoFicha('evaluar')" title="Valorar los indicadores de un trimestre">Evaluar</button>
               </div>
-              <div class="seg seg-trim" id="segTrim" role="group" aria-label="Trimestre que se evalúa" hidden>
+              <div class="seg seg-trim" id="segTrim" role="group" aria-label="Trimestre que se evalúa">
                 <button type="button" class="seg-btn" data-trim="1T" aria-pressed="false" onclick="setTrimestre('1T')" title="1.er trimestre">1T</button>
                 <button type="button" class="seg-btn" data-trim="2T" aria-pressed="false" onclick="setTrimestre('2T')" title="2.º trimestre">2T</button>
                 <button type="button" class="seg-btn" data-trim="3T" aria-pressed="false" onclick="setTrimestre('3T')" title="3.er trimestre">3T</button>
@@ -5863,7 +5864,7 @@
       var movil = window.matchMedia && matchMedia('(max-width: 600px)').matches;
       openMenu(btn, [
         { label: 'Copiar para Séneca', desc: 'Para pegarlo con la extensión de Chrome', icon: 'copy', action: copyForSeneca },
-        { label: 'Importar en esta ficha…', desc: 'Sustituye ámbitos y objetivos por un programa pegado', icon: 'upload', action: importIntoCurrent },
+        { label: 'Importar en esta ficha…', desc: 'Pega un programa o una evaluación copiada de Séneca', icon: 'upload', action: importIntoCurrent },
         { label: 'Imprimir…', icon: 'printer', action: openPrintOptions }
       ].concat(movil ? ['sep',
         { label: 'Tema: ' + THEME_LABELS[getThemePref()], desc: 'Automático, claro u oscuro', icon: 'sun', action: cycleTheme },
@@ -6970,7 +6971,10 @@
       if (bv) bv.setAttribute('aria-pressed', ev ? 'true' : 'false');
       var seg = document.getElementById('segTrim');
       if (seg) {
-        seg.hidden = !ev;
+        // En Editar se oculta sin quitarle el sitio, para que el conmutador Editar|Evaluar no se mueva
+        seg.classList.toggle('seg-reservado', !ev);
+        seg.setAttribute('aria-hidden', ev ? 'false' : 'true');
+        seg.inert = !ev;
         seg.querySelectorAll('[data-trim]').forEach(function(b) {
           b.setAttribute('aria-pressed', b.getAttribute('data-trim') === trimActivo ? 'true' : 'false');
         });
