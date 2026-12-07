@@ -384,12 +384,11 @@
       .header h1 { font-size: var(--fs-2xl); }
       /* Barra de acciones compacta: solo iconos salvo Guardar */
       .toolbar-right .btn-undo svg, .toolbar-right .btn-redo svg, .toolbar-right .btn-print svg { width: 16px; height: 16px; }
-      /* Indicadores: texto en una línea completa y evaluaciones debajo */
-      .list-item.indicator-headers { display: none; }
       .header-row { flex-wrap: wrap; row-gap: 8px; }
       .header-brand { flex: 1 1 100%; }
       .header-tools { margin-left: auto; }
       .header .subtitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      /* Indicadores: texto en una línea completa y evaluaciones debajo */
       .section-indicators .list-item { flex-wrap: wrap; row-gap: 6px; }
       .section-indicators .list-textarea { flex: 1 1 calc(100% - 40px); min-width: 0; }
       .section-indicators .eval-group { margin-left: 30px; align-items: center; gap: 4px; }
@@ -857,9 +856,6 @@
     .eval-group { display: flex; gap: 10px; flex-shrink: 0; }
     .section-indicators .list-item { align-items: center; }
     .section-indicators .list-item > .list-num { align-self: flex-start; margin-top: 4px; }
-    .indicator-headers { margin-bottom: 2px; align-items: flex-end !important; }
-    .indicator-headers .list-num { margin-top: 0; height: 0; padding: 0; border: 0; }
-    .eval-label { width: var(--eval-pick-w); font-size: var(--fs-sm); font-weight: 700; color: var(--gris-500); text-align: center; letter-spacing: 0.04em; }
     .btn-remove-item {
       width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--gris-200);
       background: var(--gris-0); color: var(--gris-500); cursor: pointer;
@@ -1655,6 +1651,104 @@
     .eval-tag-ep { background: var(--ambar-light); color: var(--ambar-dark); }
     .eval-tag-c  { background: var(--verde-tint-dark); color: var(--c-heading); }
 
+    /* Editar: valoración en solo lectura. Una celda fija por trimestre (1T · 2T · 3T), alineada
+       con su cabecera; pulsar una celda abre Evaluar en ese trimestre. Si el objetivo no tiene
+       ninguna valoración no se muestran columnas (.sin-cols). */
+    .eval-cols-head { display: flex; gap: 8px; align-items: flex-end; margin: -2px 0 4px; }
+    .eval-cols-head .eval-cols-sp { flex: 1; }
+    .eval-celdas, .eval-cols-lbls { display: flex; gap: 4px; flex-shrink: 0; }
+    .eval-col-lbl {
+      width: 44px; text-align: center; font-size: var(--fs-sm); font-weight: 800; letter-spacing: .06em;
+      color: var(--gris-500); transition: color var(--trans-fast);
+    }
+    .ind-acciones { display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-shrink: 0; width: 60px; }
+    .ind-acciones .btn-remove-item { margin-top: 0; }
+    .eval-cols-head .ind-acciones { height: 0; }
+    .btn-ind-mas { display: none; }
+    .sin-cols .eval-cols-head, .sin-cols .eval-celdas, .sin-cols > .section-header .section-legend { display: none; }
+    .eval-celda {
+      position: relative; width: 44px; height: 32px; padding: 0; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      background: transparent; border: 1px solid transparent; border-radius: 8px; cursor: pointer;
+      font-family: inherit; color: var(--gris-600); font-size: var(--fs-sm); font-weight: 800;
+      transition: background var(--trans-fast), border-color var(--trans-fast);
+    }
+    .eval-celda-t { display: none; letter-spacing: .06em; color: var(--gris-500); }
+    .eval-guion { display: inline-block; min-width: 26px; text-align: center; font-weight: 700; color: var(--gris-500); line-height: 18px; }
+    .eval-celda:hover { background: var(--gris-0); border-color: var(--gris-300); box-shadow: var(--sombra-xs); }
+    .eval-celda:hover .eval-guion { color: var(--c-accent); }
+    .eval-celda:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+    /* La cabecera de la columna se ilumina con el puntero o el foco en una de sus celdas */
+    .section-indicators:has(.eval-celda[data-t="1T"]:is(:hover, :focus-visible)) .eval-col-lbl[data-t="1T"],
+    .section-indicators:has(.eval-celda[data-t="2T"]:is(:hover, :focus-visible)) .eval-col-lbl[data-t="2T"],
+    .section-indicators:has(.eval-celda[data-t="3T"]:is(:hover, :focus-visible)) .eval-col-lbl[data-t="3T"] { color: var(--c-accent); }
+    /* Aviso «Evaluar el 2T» debajo (para no tapar la cabecera) */
+    .eval-tip::after {
+      content: attr(data-tip); position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%);
+      white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity var(--trans-fast);
+      background: var(--gris-900); color: var(--gris-0); font-size: var(--fs-sm); font-weight: 700; letter-spacing: 0;
+      padding: 4px 8px; border-radius: 6px; z-index: 5;
+    }
+    .eval-tip:hover::after, .eval-tip:focus-visible::after { opacity: 1; }
+
+    /* Observaciones del indicador en Editar: texto con icono, sin cuadro (se escriben en Evaluar) */
+    .obs-lectura { display: flex; gap: 6px; align-items: flex-start; margin: 0 0 10px 32px; font-size: var(--fs-base); line-height: 1.45; color: var(--gris-600); }
+    .obs-lectura svg { width: 14px; height: 14px; flex-shrink: 0; margin-top: 2px; color: var(--gris-500); }
+    .obs-lectura b { font-weight: 800; color: var(--gris-700); }
+
+    /* Cabecera del objetivo en Editar: «1T EP 3/4» por trimestre, o «Sin evaluar todavía» */
+    .obj-eval-row--editar { gap: 6px; }
+    .obj-trim-pill {
+      position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px 0 8px; cursor: pointer;
+      background: var(--gris-0); border: 1px solid var(--gris-200); border-radius: var(--radio-pill);
+      font-family: inherit; font-size: var(--fs-sm); font-weight: 800; color: var(--gris-600); letter-spacing: .04em;
+      transition: background var(--trans-fast), border-color var(--trans-fast);
+    }
+    .obj-trim-pill .eval-guion { min-width: 14px; }
+    .obj-trim-count { font-weight: 700; color: var(--gris-500); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+    .obj-trim-pill:hover { border-color: var(--verde-acento); background: var(--verde-tint); }
+    .obj-trim-pill:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+    .obj-sin-evaluar {
+      display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 8px; margin-left: -8px;
+      border: 0; background: none; border-radius: 6px; cursor: pointer;
+      font-family: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--gris-500);
+    }
+    .obj-eval-row--vacia { margin-top: 4px; }
+    .obj-sin-evaluar b { color: var(--c-accent); font-weight: 800; }
+    .obj-sin-evaluar:hover { background: var(--verde-tint); }
+    .obj-sin-evaluar:hover b { text-decoration: underline; }
+    .obj-sin-evaluar:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+    .legend-touch { display: none; }
+    @media (pointer: coarse) and (min-width: 601px) {
+      .ind-acciones { width: 76px; }
+    }
+    @media (max-width: 600px) {
+      .legend-ptr { display: none; }
+      .legend-touch { display: inline; }
+      /* Celdas en una fila «1T EP · 2T C · 3T –» de 44 px; subir, bajar y eliminar van al «⋯» */
+      .eval-cols-head { display: none; }
+      .section-indicators .list-item:has(.eval-celdas) { row-gap: 4px; }
+      .section-indicators .list-item:has(.eval-celdas) .list-textarea { flex: 1 1 calc(100% - 32px); }
+      .eval-celdas { margin-left: 32px; gap: 2px; }
+      .eval-celda { width: auto; height: 44px; padding: 0 6px; gap: 4px; }
+      .eval-celda-t { display: inline; }
+      .eval-tip::after { display: none; }
+      .ind-acciones { width: auto; margin-left: auto; }
+      .ind-acciones .list-move-group, .ind-acciones .btn-remove-item { display: none; }
+      .btn-ind-mas {
+        display: inline-flex; width: 44px; height: 44px; align-items: center; justify-content: center;
+        border-radius: 50%; border: 0; background: transparent; color: var(--gris-600); cursor: pointer;
+      }
+      .btn-ind-mas svg { width: 18px; height: 18px; }
+      .btn-ind-mas:hover, .btn-ind-mas[aria-expanded="true"] { background: var(--c-ctrl-bg-hover); color: var(--gris-900); }
+      .btn-ind-mas:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+      .dynamic-list.has-one .btn-ind-mas { display: none; }
+      .obj-eval-row.obj-eval-row--editar { flex-direction: row; flex-wrap: nowrap; }
+      .obj-trim-pill { min-height: 44px; flex: 1; justify-content: center; padding: 0 8px; }
+      .obj-trim-pill::after { display: none; }
+      .obj-sin-evaluar { min-height: 44px; }
+    }
+
     /* Indicadores en modo Evaluar: texto en solo lectura y una sola columna */
     .ind-evaluar { padding: 6px 4px; border-top: 1px solid var(--gris-200); border-radius: var(--radio); }
     .ind-evaluar:first-child { border-top-color: transparent; }
@@ -1924,6 +2018,7 @@
       monitor:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
       arrowUp:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>',
       more:      '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+      comment:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
       chevronLeft:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>',
       chevronRight:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>',
       arrowDown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>'
@@ -3666,14 +3761,16 @@
       html += '<div class="obj-body" id="body_' + obj.id + '">';
 
       // Indicators
-      html += '<div class="section section-indicators">';
+      // En Editar, sin ninguna valoración no hay columnas ni leyenda (solo «Sin evaluar todavía»)
+      html += '<div class="section section-indicators' + (!evaluar && !objetivoEvaluado(obj) ? ' sin-cols' : '') + '">';
       html += '<div class="section-header">';
       html += '<div class="section-label">Indicadores de evaluación' + (evaluar ? ' · ' + trimActivo : '') + '</div>';
       html += '<div class="section-legend">';
       html += '<span><span class="eval-tag eval-tag-ni">NI</span> No iniciado</span>';
       html += '<span><span class="eval-tag eval-tag-ep">EP</span> En proceso</span>';
       html += '<span><span class="eval-tag eval-tag-c">C</span> Conseguido</span>';
-      html += '<span class="section-legend-hint">Pulsa otra vez para quitarla</span>';
+      html += evaluar ? '<span class="section-legend-hint">Pulsa otra vez para quitarla</span>'
+        : '<span class="section-legend-hint"><span class="legend-ptr">Pulsa un trimestre para evaluarlo</span><span class="legend-touch">Toca un trimestre para evaluarlo</span></span>';
       html += '</div>';
       html += '</div>';
       html += renderDynamicList(obj.id, 'indicators', obj.indicators, 'Ej: Mantiene la atención durante 10-15 min...');
@@ -3713,20 +3810,9 @@
         return html + '</div>';
       }
       if (isIndicator && items.length > 0) {
-        var hasOne = items.length <= 1;
-        // Espejo de la estructura de un .list-item para alinear las cabeceras
-        // exactamente sobre los botones NI · EP · C, independientemente de los botones a la derecha.
-        html += '<div class="list-item indicator-headers">';
-        html += '<span class="list-num" aria-hidden="true" style="visibility:hidden">0</span>';
-        html += '<span style="flex:1"></span>';
-        html += '<div class="eval-group" style="margin-top:0">';
-        html += '<span class="eval-label">1T</span>';
-        html += '<span class="eval-label">2T</span>';
-        html += '<span class="eval-label">3T</span>';
-        html += '</div>';
-        html += '<span class="list-move-group" aria-hidden="true" style="visibility:hidden;width:24px;height:0;margin:0;flex-shrink:0"></span>';
-        if (!hasOne) html += '<span aria-hidden="true" style="width:28px;flex-shrink:0"></span>';
-        html += '</div>';
+        html += '<div class="eval-cols-head" aria-hidden="true"><span class="eval-cols-sp"></span><span class="eval-cols-lbls">'
+          + TRIMESTRES.map(function(t) { return '<span class="eval-col-lbl" data-t="' + t + '">' + t + '</span>'; }).join('')
+          + '</span><span class="ind-acciones"></span></div>';
       }
       var soloClass = (items.length <= 1) ? ' has-one' : '';
       html += '<div class="dynamic-list' + soloClass + '" id="list_' + objId + '_' + listType + '">';
@@ -3745,30 +3831,27 @@
       html += '<span class="list-num">' + (idx + 1) + '</span>';
       html += '<textarea class="list-textarea" rows="1" placeholder="' + escAttr(placeholder) + '" oninput="autoResize(this);updateListItem(\'' + objId + '\',\'' + listType + '\',\'' + item.id + '\',this.value)">' + escHtml(item.text) + '</textarea>';
       if (isIndicator) {
-        html += '<div class="eval-group">';
-        ['1T', '2T', '3T'].forEach(function(t) {
-          // La etiqueta del trimestre solo se ve en móvil (en escritorio hay cabeceras de columna)
-          html += '<div class="eval-col">';
-          html += '<span class="eval-mobile-label" aria-hidden="true">' + t + '</span>';
-          html += renderEvalButtons(objId, item.id, t, item['eval' + t] || '', idx + 1);
-          html += '</div>';
-        });
-        html += '</div>';
-      }
-      if (isIndicator) {
+        html += renderCeldasEval(objId, item, idx);
         var isFirst = idx === 0;
         var isLast = (typeof total === 'number') ? (idx === total - 1) : false;
+        // Subir, bajar y eliminar; en móvil pasan al menú «⋯»
+        html += '<div class="ind-acciones">';
         html += '<div class="list-move-group">';
         html += '<button class="btn-move-item" title="Subir" aria-label="Subir" onclick="moveListItem(\'' + objId + '\',\'' + listType + '\',\'' + item.id + '\',-1)"' + (isFirst ? ' disabled' : '') + '>' + ICONS.arrowUp + '</button>';
         html += '<button class="btn-move-item" title="Bajar" aria-label="Bajar" onclick="moveListItem(\'' + objId + '\',\'' + listType + '\',\'' + item.id + '\',1)"' + (isLast ? ' disabled' : '') + '>' + ICONS.arrowDown + '</button>';
         html += '</div>';
       }
       html += '<button class="btn-remove-item" title="Eliminar" aria-label="Eliminar" onclick="removeListItem(\'' + objId + '\',\'' + listType + '\',\'' + item.id + '\')">' + ICONS.x + '</button>';
-      html += '</div>';
       if (isIndicator) {
-        html += '<div style="margin-left:28px;margin-bottom:8px">';
-        html += '<textarea class="ind-obs-textarea" rows="1" placeholder="Observaciones del indicador..." oninput="autoResize(this);updateIndicatorObs(\'' + objId + '\',\'' + item.id + '\',this.value)">' + escHtml(item.observaciones || '') + '</textarea>';
+        html += '<button type="button" class="btn-ind-mas" data-obj-id="' + objId + '" data-item-id="' + item.id + '" aria-haspopup="menu" aria-expanded="false"'
+          + ' aria-label="' + escAttr('Más acciones del indicador ' + (idx + 1) + ': subir, bajar, eliminar') + '" title="Subir, bajar, eliminar"'
+          + ' onclick="openIndicadorMenu(this)" onkeydown="menuButtonKey(event, openIndicadorMenu)">' + ICONS.more + '</button>';
         html += '</div>';
+      }
+      html += '</div>';
+      // En Editar las observaciones solo se leen; se escriben en modo Evaluar
+      if (isIndicator && String(item.observaciones || '').trim()) {
+        html += '<p class="obs-lectura">' + ICONS.comment + '<span><b>Observaciones:</b> ' + escHtml(item.observaciones) + '</span></p>';
       }
       html += '</div>';
       return html;
@@ -3924,22 +4007,100 @@
             '<span class="obj-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' : '') +
           '</div>';
       }
-      var trims = ['1T', '2T', '3T'];
-      var html = '<div class="obj-eval-row">';
-      trims.forEach(function(t) {
+      // Editar: solo lectura; cada trimestre lleva a Evaluar
+      var quien = 'Objetivo ' + numeroObjetivo(obj);
+      if (!objetivoEvaluado(obj)) {
+        return '<div class="obj-eval-row obj-eval-row--editar obj-eval-row--vacia">'
+          + '<button type="button" class="obj-sin-evaluar" onclick="evaluarTrimestre(\'' + trimActivo + '\',\'' + obj.id + '\')"'
+          + ' aria-label="' + escAttr(quien + ': sin evaluar todavía. Evaluar el ' + trimActivo) + '">'
+          + 'Sin evaluar todavía · <b>Evaluar el ' + trimActivo + ' ›</b></button></div>';
+      }
+      var html = '<div class="obj-eval-row obj-eval-row--editar" role="group" aria-label="' + escAttr('Valoración del ' + quien.toLowerCase()) + '">';
+      TRIMESTRES.forEach(function(t) {
         var key = 'eval' + t;
         var value = obj[key] || '';
-        var doneCount = obj.indicators ? obj.indicators.filter(function(i) { return (i[key] || '').trim(); }).length : 0;
-        html += '<div class="obj-eval-item">';
-        html += '<span class="obj-eval-label">' + t + '</span>';
-        html += renderObjEvalPick(obj.id, t, value);
-        if (total > 0) {
-          html += '<span class="obj-eval-count" title="Indicadores evaluados">' + doneCount + '/' + total + '</span>';
-        }
-        html += '</div>';
+        var doneCount = (obj.indicators || []).filter(function(i) { return (i[key] || '').trim(); }).length;
+        html += '<button type="button" class="obj-trim-pill eval-tip" data-tip="Evaluar el ' + t + '" onclick="evaluarTrimestre(\'' + t + '\',\'' + obj.id + '\')"'
+          + ' aria-label="' + escAttr(quien + ', ' + t + ': ' + nombreValoracion(value)
+            + (total > 0 ? '; ' + doneCount + ' de ' + total + ' indicadores valorados' : '') + '. Evaluar el ' + t) + '">'
+          + t + ' ' + renderValorCelda(value)
+          + (total > 0 ? '<span class="obj-trim-count">' + doneCount + '/' + total + '</span>' : '')
+          + '</button>';
       });
       html += '</div>';
       return html;
+    }
+
+    /* ─── Editar: la valoración ya hecha se ve en solo lectura; un clic lleva a evaluarla ─── */
+    function nombreValoracion(v) {
+      var n = EVAL_LEVELS.find(function(l) { return l.key === v; });
+      return n ? n.label : 'sin valorar';
+    }
+    function renderValorCelda(v) {
+      return v ? '<span class="eval-tag eval-tag-' + v.toLowerCase() + '">' + v + '</span>' : '<span class="eval-guion" aria-hidden="true">–</span>';
+    }
+    // ¿Tiene el objetivo alguna valoración (propia o de un indicador) en algún trimestre?
+    function objetivoEvaluado(obj) {
+      return TRIMESTRES.some(function(t) {
+        return (obj['eval' + t] || '').trim() || (obj.indicators || []).some(function(i) { return (i['eval' + t] || '').trim(); });
+      });
+    }
+    function numeroObjetivo(obj) {
+      var found = findObjInAreas(obj.id);
+      return found ? found.area.objectives.indexOf(found.obj) + 1 : '';
+    }
+    // Tres celdas de ancho fijo (1T · 2T · 3T) alineadas con la cabecera de columnas
+    function renderCeldasEval(objId, item, idx) {
+      var quien = 'Indicador ' + (idx + 1);
+      return '<div class="eval-celdas" role="group" aria-label="' + escAttr('Valoración del indicador ' + (idx + 1)) + '">' + TRIMESTRES.map(function(t) {
+        var v = item['eval' + t] || '';
+        return '<button type="button" class="eval-celda eval-tip" data-t="' + t + '" data-tip="Evaluar el ' + t + '"'
+          + ' onclick="evaluarTrimestre(\'' + t + '\',\'' + objId + '\',\'' + item.id + '\')"'
+          + ' aria-label="' + escAttr(quien + ', ' + t + ': ' + nombreValoracion(v) + '. Evaluar el ' + t) + '">'
+          + '<span class="eval-celda-t" aria-hidden="true">' + t + '</span>' + renderValorCelda(v) + '</button>';
+      }).join('') + '</div>';
+    }
+    // Abre Evaluar en ese trimestre y, si se indica, lleva al indicador (con el foco en sus botones)
+    function evaluarTrimestre(t, objId, itemId) {
+      setTrimestre(t);
+      setModoFicha('evaluar');
+      if (!objId) return;
+      var el = itemId
+        ? document.querySelector('.eval-pick[data-eval="' + objId + '|' + itemId + '|' + trimActivo + '"]')
+        : document.getElementById('obj_' + objId);
+      if (!el) return;
+      (el.closest('.list-item-wrap') || el).scrollIntoView({ block: itemId ? 'center' : 'start' });
+      var btn = itemId ? el.querySelector('.eval-btn') : null;
+      if (btn) btn.focus({ preventScroll: true });
+    }
+    // «⋯» de cada indicador (móvil): subir, bajar y eliminar
+    function openIndicadorMenu(btn, opts) {
+      var objId = btn.getAttribute('data-obj-id'), itemId = btn.getAttribute('data-item-id');
+      var found = findObjInAreas(objId);
+      if (!found) return;
+      var arr = found.obj.indicators;
+      var idx = arr.findIndex(function(i) { return i.id === itemId; });
+      if (idx < 0) return;
+      // Tras mover, el foco vuelve al «⋯» del mismo indicador en su nuevo sitio
+      function enfocar(id) {
+        var wrap = document.querySelector('#list_' + objId + '_indicators .list-item-wrap[data-item-id="' + id + '"]');
+        var b = wrap && wrap.querySelector('.btn-ind-mas');
+        if (b && b.offsetParent) b.focus();
+        else if (wrap) wrap.querySelector('.list-textarea').focus();
+      }
+      var items = [];
+      if (idx > 0) items.push({ label: 'Subir', icon: 'arrowUp', action: function() { moveListItem(objId, 'indicators', itemId, -1); enfocar(itemId); } });
+      if (idx < arr.length - 1) items.push({ label: 'Bajar', icon: 'arrowDown', action: function() { moveListItem(objId, 'indicators', itemId, 1); enfocar(itemId); } });
+      if (arr.length > 1) {
+        if (items.length) items.push('sep');
+        items.push({ label: 'Eliminar', icon: 'trash', danger: true, action: function() {
+          var vecino = arr[idx + 1] || arr[idx - 1];
+          removeListItem(objId, 'indicators', itemId);
+          if (vecino) enfocar(vecino.id);
+        } });
+      }
+      if (!items.length) return;
+      openMenu(btn, items, Object.assign({ label: 'Acciones del indicador ' + (idx + 1) }, opts));
     }
 
     /* ─── Valoración con botones NI · EP · C (un clic; volver a pulsar el activo la quita) ─── */
@@ -4047,6 +4208,8 @@
     function refreshObjProgress(obj) {
       var card = document.getElementById('obj_' + obj.id);
       if (!card) return;
+      var sec = card.querySelector('.section-indicators');
+      if (sec && !modoEvaluar()) sec.classList.toggle('sin-cols', !objetivoEvaluado(obj));
       var prog = card.querySelector('.obj-header .obj-eval-row');
       if (!prog) return;
       var tmp = document.createElement('div');
