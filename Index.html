@@ -1920,6 +1920,184 @@
       .print-table tr { page-break-inside: avoid; break-inside: avoid; }
     }
     @page { margin: 15mm; }
+
+    /* ═══════════════════════════════════════════
+       FASE 1 DEL MODO EDITAR — una tarjeta por objetivo (sin cajas grises), apartados con título
+       legible y contador, acciones en «⋯», cabecera del ámbito en dos niveles, barra móvil con
+       Deshacer y Rehacer juntos, contraste AA y controles de 44 px en táctil.
+    ═══════════════════════════════════════════ */
+    /* Cabecera del ámbito: nombre · «N objetivos · M completos» · «⋯»; debajo, título del programa y organización */
+    .area-header {
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px 18px 14px;
+      justify-content: stretch; align-items: stretch;
+      font-size: var(--fs-md); font-weight: 400; letter-spacing: 0;
+    }
+    .area-head-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .area-header .area-title {
+      display: block; flex: 1 1 auto; min-width: 0; margin: 0;
+      font-size: 18px; font-weight: 800; line-height: 1.25; letter-spacing: 0;
+      color: color-mix(in srgb, var(--area-color) 82%, #000); /* AA sobre el fondo tintado */
+      white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere;
+    }
+    :root[data-theme="dark"] .area-header .area-title { color: color-mix(in srgb, var(--area-color) 55%, #fff); }
+    .area-resumen { font-size: var(--fs-md); font-weight: 600; color: var(--gris-700); white-space: nowrap; }
+    .area-completos.is-complete { color: var(--c-accent); }
+    .area-programa-field { min-width: 0; }
+    .area-programa-label { display: block; margin-bottom: 6px; font-size: var(--fs-md); font-weight: 700; color: var(--gris-700); }
+    .area-opcional { font-weight: 500; color: var(--gris-600); font-size: var(--fs-base); }
+    .area-header .area-programa {
+      display: block; width: 100%; min-width: 0; margin: 0; min-height: 44px; padding: 9px 12px;
+      border-radius: var(--radio); border: 1px solid var(--gris-300); background: var(--gris-0);
+      color: var(--c-heading); font: inherit; font-size: var(--fs-xl); line-height: 1.5;
+      resize: none; overflow: hidden;
+    }
+    .area-header .area-programa:hover { border-color: var(--gris-400); }
+    .area-header .area-programa:focus { outline: none; border-color: var(--c-focus); box-shadow: var(--focus-ring); }
+    .area-header .area-programa::placeholder { color: var(--gris-500); opacity: 1; }
+    /* Organización y recursos: tarjeta con su estado */
+    .area-header .area-org { margin: 0; padding: 0; border: 1px solid var(--gris-200); border-radius: var(--radio); background: var(--gris-0); color: var(--c-heading); }
+    .area-header .area-org summary {
+      display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 8px 6px 12px;
+      list-style: none; cursor: pointer; border-radius: var(--radio);
+      font-size: var(--fs-lg); font-weight: 700; color: var(--c-heading);
+    }
+    .area-header .area-org summary::-webkit-details-marker { display: none; }
+    .area-header .area-org summary:hover { background: var(--gris-50); }
+    .area-header .area-org summary:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+    .area-org-estado { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-md); font-weight: 600; color: var(--gris-600); }
+    .area-org-estado.is-complete { color: var(--c-accent); font-weight: 700; }
+    .area-org-estado.is-complete svg { width: 15px; height: 15px; }
+    .area-org-estado.is-empty { padding: 1px 10px; border-radius: var(--radio-pill); background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn-text); font-size: var(--fs-base); font-weight: 700; }
+    .area-org-chev { margin-left: auto; display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center; color: var(--gris-600); transition: transform var(--trans); }
+    .area-org-chev svg { width: 16px; height: 16px; }
+    .area-org[open] .area-org-chev { transform: rotate(180deg); }
+    .area-header .area-org-body { border-top: 1px solid var(--gris-200); padding: 12px; }
+    .area-header .area-org .field-label { font-size: var(--fs-md); font-weight: 700; color: var(--gris-700); }
+    .btn-org-copy { min-height: 36px; }
+    @media screen {
+      body.modo-evaluar .content-main .area-programa-field { display: none; }
+    }
+
+    /* Botón «⋯» (ámbito, objetivo, indicador y contenido): 40 px en escritorio, 44 px en táctil */
+    .btn-item-mas, .btn-ind-mas, .dynamic-list.has-one .btn-ind-mas {
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      width: 40px; height: 40px; padding: 0; border-radius: var(--radio);
+      border: 1px solid transparent; background: transparent; color: var(--gris-700); cursor: pointer;
+      transition: background var(--trans-fast), border-color var(--trans-fast);
+    }
+    .btn-item-mas svg { width: 18px; height: 18px; }
+    .btn-item-mas:hover, .btn-item-mas[aria-expanded="true"] { background: var(--gris-100); border-color: var(--gris-300); color: var(--gris-900); }
+    .btn-item-mas:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+    .btn-area-mas { border-color: var(--gris-200); background: var(--gris-0); }
+    .ind-acciones, .eval-cols-head .ind-acciones { width: 40px; gap: 0; }
+    .menu-item-danger .menu-item-label { font-weight: 700; }
+
+    /* Objetivo: una sola tarjeta; los apartados se separan con una línea */
+    .obj-header { padding: 14px 12px 14px 18px; border-bottom: 0; cursor: default; align-items: flex-start; }
+    .obj-head-main { display: flex; align-items: flex-start; gap: 12px; min-width: 0; flex: 1; }
+    .obj-head-col { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 2px; }
+    .obj-header .obj-num { width: 30px; height: 30px; font-size: var(--fs-md); font-weight: 800; color: var(--c-heading); margin-top: 1px; }
+    .obj-header .obj-title-text { font-size: 17px; font-weight: 800; }
+    .obj-title-text[contenteditable="true"]:empty::before { color: var(--gris-500); font-style: normal; font-weight: 700; }
+    .obj-actions { gap: 4px; align-items: center; }
+    .obj-toggle { width: 40px; height: 40px; border-radius: var(--radio); color: var(--gris-700); }
+    .obj-body { padding: 0 18px 4px 60px; gap: 0; }
+    .obj-body > .section {
+      background: none; border: 0; border-radius: 0; padding: 16px 0;
+      border-top: 1px solid var(--gris-200);
+    }
+    .obj-body .section-header { margin-bottom: 10px; }
+    .obj-body .section-label {
+      margin: 0 0 10px; gap: 10px;
+      font-size: var(--fs-lg); font-weight: 800; text-transform: none; letter-spacing: 0; color: var(--c-heading);
+    }
+    .obj-body .section-header .section-label { margin-bottom: 0; }
+    .obj-body .section-label::before { width: 4px; height: 18px; flex-shrink: 0; }
+    .section-competencias .section-label::before { background: var(--verde-acento); }
+    .section-count {
+      min-width: 24px; padding: 0 8px; border-radius: var(--radio-pill); text-align: center;
+      background: var(--gris-100); color: var(--gris-600); font-size: var(--fs-base); font-weight: 700; line-height: 20px;
+    }
+    .section-legend { color: var(--gris-600); }
+
+    /* Campos: relleno suave que se aclara al pasar o al escribir; ejemplos en gris AA, sin cursiva */
+    .content-main .list-textarea {
+      background: var(--gris-50); border-color: var(--gris-200); font-size: var(--fs-xl); min-height: 42px;
+    }
+    .content-main .list-textarea:hover { background: var(--gris-0); border-color: var(--gris-300); }
+    .content-main .list-textarea:focus { background: var(--gris-0); border-color: var(--c-focus); box-shadow: var(--focus-ring); outline: none; }
+    .list-textarea::placeholder, .field-input::placeholder, .pe-textarea::placeholder { color: var(--gris-500); opacity: 1; font-style: normal; }
+    .content-main .richtext-wrap-inline { background: var(--gris-50); border-color: var(--gris-200); }
+    .content-main .richtext-wrap-inline:hover { background: var(--gris-0); border-color: var(--gris-300); }
+    .content-main .richtext-wrap-inline:focus-within { background: var(--gris-0); border-color: var(--c-focus); box-shadow: var(--focus-ring); }
+    .content-main .richtext-editor-inline { background: transparent; font-size: var(--fs-xl); }
+    .content-main .richtext-editor-inline:focus { box-shadow: none; }
+    .richtext-editor-inline:empty::before, .richtext-editor:empty::before { color: var(--gris-500); font-style: normal; }
+    .section-indicators .list-item { margin-bottom: 4px; }
+    .section-indicators .list-item > .list-num { margin-top: 9px; }
+    .content-item .btn-cont-mas { margin-top: 1px; }
+    .content-num { margin-top: 9px; }
+
+    /* «Añadir indicador» / «Añadir contenido» con nombre propio */
+    .obj-body .btn-add-item {
+      min-height: 40px; padding: 0 14px; margin-top: 8px; border-radius: var(--radio);
+      border: 1px dashed var(--gris-400); color: var(--c-accent); font-size: var(--fs-lg); font-weight: 700;
+    }
+    .obj-body .btn-add-item svg { width: 16px; height: 16px; }
+    .btn-add-obj { min-height: 52px; color: var(--c-accent); font-size: var(--fs-lg); font-weight: 700; }
+
+    /* Barra superior: el detalle del estado («a las 10:42») se oculta en móvil; queda en el aviso */
+    @media (max-width: 600px) {
+      .save-state .save-extra { display: none; }
+      /* En Editar el trimestre no reserva sitio en el móvil (Editar|Evaluar va el primero y no se mueve) */
+      body.vista-ficha .seg.seg-reservado { display: none; }
+      /* Deshacer y Rehacer juntos, en una sola pieza, en la misma fila que el modo y el estado */
+      body.vista-ficha:not(.modo-evaluar) #btnUndo { border-radius: var(--radio) 0 0 var(--radio); margin-right: -6px; }
+      body.vista-ficha:not(.modo-evaluar) #btnRedo { border-radius: 0 var(--radio) var(--radio) 0; box-shadow: inset 1px 0 0 var(--gris-300); }
+      body.vista-ficha:not(.modo-evaluar) .save-state { flex: 1 1 0; justify-content: flex-end; }
+    }
+
+    /* Táctil: todo control de Editar mide al menos 44 px */
+    @media (pointer: coarse), (max-width: 600px) {
+      .btn-item-mas, .btn-ind-mas, .dynamic-list.has-one .btn-ind-mas, .obj-toggle { width: 44px; height: 44px; }
+      .ind-acciones, .eval-cols-head .ind-acciones { width: 44px; }
+      .content-main .list-textarea { min-height: 44px; }
+      .content-main .richtext-editor-inline { min-height: 44px; }
+      .btn-add-item, .obj-body .btn-add-item, .btn-org-copy, .comp-chip, .area-check { min-height: 44px; }
+      .btn-link-fin { display: inline-flex; align-items: center; min-height: 44px; margin-top: 0; }
+      /* La × del docente crece hasta 44 px sin agrandar la etiqueta (márgenes negativos) */
+      .docente-chip-x { width: 44px; height: 44px; margin: -12px -12px -12px -6px; background: transparent; }
+      .comp-chip { padding: 4px 14px; font-size: var(--fs-md); }
+      .richtext-toolbar button, .richtext-wrap-inline .richtext-toolbar button { min-width: 44px; min-height: 44px; }
+      .richtext-wrap:focus-within .richtext-toolbar, .richtext-wrap-inline:focus-within .richtext-toolbar { max-height: 56px; }
+      .obj-title-text[contenteditable="true"] { display: block; min-height: 44px; padding: 10px 8px; margin: -8px -8px; }
+      .area-org-chev { width: 44px; height: 44px; }
+    }
+
+    /* Móvil */
+    @media (max-width: 600px) {
+      .area-header { padding: 14px 14px 12px; }
+      .area-head-row { flex-wrap: wrap; row-gap: 6px; }
+      .area-header .area-title { font-size: 17px; flex-basis: calc(100% - 64px); }
+      .area-resumen { order: 3; width: 100%; white-space: normal; }
+      .btn-area-mas { margin-left: auto; }
+      /* Cabecera del objetivo: número · título · «⋯ ⌄» arriba; estado a todo el ancho debajo */
+      body:not(.modo-evaluar) .obj-header {
+        display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 10px; padding: 12px 6px 12px 12px;
+      }
+      body:not(.modo-evaluar) .obj-head-main, body:not(.modo-evaluar) .obj-head-col { display: contents; }
+      body:not(.modo-evaluar) .obj-header .obj-num { grid-column: 1; grid-row: 1; margin-top: 7px; width: 28px; height: 28px; }
+      body:not(.modo-evaluar) .obj-header .obj-title-text { grid-column: 2; grid-row: 1; align-self: center; font-size: var(--fs-xl); }
+      body:not(.modo-evaluar) .obj-header > .obj-actions { grid-column: 3; grid-row: 1; order: 0; width: auto; align-self: start; }
+      body:not(.modo-evaluar) .obj-header .obj-eval-row { grid-column: 1 / -1; grid-row: 2; }
+      .obj-body { padding: 0 12px 4px; }
+      .obj-body > .section { padding: 14px 0; }
+      .obj-body .btn-add-item { width: 100%; justify-content: center; }
+      /* Sin columnas de valoración: el «⋯» va en la misma fila que el texto */
+      .sin-cols .list-item:has(.eval-celdas) { flex-wrap: nowrap; }
+      .sin-cols .list-item:has(.eval-celdas) .list-textarea { flex: 1 1 0; min-width: 0; }
+      .sin-cols .ind-acciones { margin-left: 0; align-self: flex-start; }
+    }
   </style>
 </head>
 <body>
@@ -2377,25 +2555,30 @@
       var el = document.getElementById('saveState');
       var txt = document.getElementById('saveStateText');
       if (!el || !txt) return;
-      var mode = '', text = '', tip = '';
+      // text: lo esencial; extra: el detalle que en móvil se oculta (queda en el aviso y para lectores)
+      var mode = '', text = '', extra = '', tip = '';
       if (state.view === 'form') {
         if (state.saving) {
           mode = 'saving'; text = 'Guardando…'; tip = 'Enviando los cambios a Google Sheets';
         } else if (state.dirty) {
           mode = 'dirty';
+          text = 'Sin guardar';
           if (hasLocalStorage && draftLastSavedAt) {
-            text = 'Sin guardar · copia local';
+            extra = ' · copia local';
             tip = 'Los cambios aún no están en Google Sheets; hay una copia de seguridad en este navegador';
           } else {
-            text = 'Sin guardar';
             tip = 'Los cambios aún no están en Google Sheets';
           }
         } else if (state.lastSavedAt) {
-          mode = 'saved'; text = 'Guardado a las ' + horaCorta(state.lastSavedAt); tip = 'Todos los cambios están en Google Sheets';
+          mode = 'saved'; text = 'Guardado'; extra = ' a las ' + horaCorta(state.lastSavedAt); tip = 'Todos los cambios están en Google Sheets (' + horaCorta(state.lastSavedAt) + ')';
+        } else if (!state.isNew) {
+          // Ficha recién abierta, sin cambios: lo que se ve es lo que hay en Google Sheets
+          mode = 'saved'; text = 'Guardado'; tip = 'Todos los cambios están en Google Sheets';
         }
       }
       if (el.getAttribute('data-mode') !== mode) el.setAttribute('data-mode', mode);
-      if (txt.textContent !== text) txt.textContent = text;
+      var html = escHtml(text) + (extra ? '<span class="save-extra">' + escHtml(extra) + '</span>' : '');
+      if (txt.innerHTML !== html) txt.innerHTML = html;
       if (el.title !== tip) el.title = tip;
     }
 
@@ -3465,7 +3648,7 @@
       contentEl.innerHTML = html;
 
       // Auto-resize observation and list textareas
-      document.querySelectorAll('.ind-obs-textarea, .list-textarea').forEach(function(ta) { autoResize(ta); });
+      document.querySelectorAll('.ind-obs-textarea, .list-textarea, .area-programa').forEach(function(ta) { autoResize(ta); });
 
       renderDocentesWidget();
       marcarSeccionActiva();
@@ -3636,13 +3819,26 @@
       var color = getAreaColor(area.name);
 
       var html = '<div class="area-wrap" id="area_' + areaIdx + '">';
+      // Cabecera en dos niveles: nombre (sin cortar) · «N objetivos · M completos» · «⋯»;
+      // debajo, «Título del programa» como campo con etiqueta (solo en Editar)
       html += '<div class="area-header" style="--area-color:' + color.headerBg + '">';
-      html += '<span class="area-title">' + escHtml(area.name) + ' <span class="area-count">(' + area.objectives.length + ' obj.)</span></span>';
-      html += '<input class="area-programa" value="' + escAttr(area.programa || '') + '" placeholder="Título del programa (opcional)" aria-label="Título del programa de ' + escAttr(area.name) + '" oninput="updateAreaPrograma(' + areaIdx + ',this.value)">';
-      html += '<button class="btn-collapse-area" id="collapseArea_' + areaIdx + '" onclick="toggleAreaCollapse(' + areaIdx + ')" title="Colapsar o expandir todos los objetivos de este ámbito">Colapsar todo</button>';
+      html += '<div class="area-head-row">';
+      html += '<h2 class="area-title">' + escHtml(area.name) + '</h2>';
+      html += '<span class="area-resumen" id="areaResumen_' + areaIdx + '">' + renderAreaResumen(area) + '</span>';
+      html += '<button type="button" class="btn-item-mas btn-area-mas" data-area-idx="' + areaIdx + '" aria-haspopup="menu" aria-expanded="false"'
+        + ' aria-label="' + escAttr('Acciones del ámbito ' + area.name) + '" title="Plegar objetivos y más acciones"'
+        + ' onclick="openAreaMenu(this)" onkeydown="menuButtonKey(event, openAreaMenu)">' + ICONS.more + '</button>';
       html += '</div>';
-
+      var progId = 'areaProg_' + areaIdx;
+      html += '<div class="area-programa-field">';
+      html += '<label class="area-programa-label" for="' + progId + '">Título del programa <span class="area-opcional">(opcional)</span></label>';
+      // Área de texto de una línea que crece (en móvil el título no se corta); Intro no crea saltos
+      html += '<textarea class="area-programa" id="' + progId + '" rows="1" placeholder="' + escAttr(ejemploPrograma(area.name)) + '"'
+        + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();}"'
+        + ' oninput="if(/\\n/.test(this.value)){this.value=this.value.replace(/\\s*\\n+\\s*/g,\' \');}autoResize(this);updateAreaPrograma(' + areaIdx + ',this.value)">' + escHtml(area.programa || '') + '</textarea>';
+      html += '</div>';
       html += renderAreaOrg(area, areaIdx);
+      html += '</div>';
 
       area.objectives.forEach(function(obj, i) {
         html += renderObjectiveCard(obj, i, areaIdx, color);
@@ -3653,6 +3849,90 @@
       return html;
     }
 
+    // Ejemplo del campo «Título del programa» según el ámbito
+    function ejemploPrograma(areaName) {
+      var ej = {
+        'Desarrollo Cognitivo': 'Programa de atención y funciones ejecutivas',
+        'Desarrollo Comunicativo y Lingüístico': 'Programa de estimulación del lenguaje oral',
+        'Desarrollo de la Autonomía Personal': 'Programa de autonomía en las rutinas del aula',
+        'Desarrollo Social y Emocional': 'Programa de habilidades sociales',
+        'Desarrollo Psicomotor': 'Programa de psicomotricidad',
+        'Desarrollo Motor': 'Programa de motricidad fina'
+      };
+      return 'Ej.: ' + (ej[areaName] || 'Programa de refuerzo');
+    }
+
+    // Redacción completa: título, algún indicador, algún contenido y actividades (competencias, opcional)
+    function objetivoCompleto(o) {
+      var lleno = function(s) { return !!String(richToPlain(s || '')).trim(); };
+      return lleno(o.title) &&
+        (o.indicators || []).some(function(i) { return lleno(i.text); }) &&
+        (o.contents || []).some(function(c) { return lleno(c.text); }) &&
+        lleno(o.activities);
+    }
+
+    function renderAreaResumen(area) {
+      var n = area.objectives.length;
+      var h = n + (n === 1 ? ' objetivo' : ' objetivos');
+      if (!modoEvaluar()) {
+        var c = area.objectives.filter(objetivoCompleto).length;
+        h += ' · <span class="area-completos' + (c > 0 ? ' is-complete' : '') + '">' + c + (c === 1 ? ' completo' : ' completos') + '</span>';
+      }
+      return h;
+    }
+
+    // Contadores de Editar (cabecera del ámbito y títulos de apartado) sin redibujar la ficha
+    var contadoresRaf = 0;
+    function refreshEditarContadores() {
+      if (contadoresRaf || state.view !== 'form') return;
+      contadoresRaf = requestAnimationFrame(function() {
+        contadoresRaf = 0;
+        state.areas.forEach(function(area, i) {
+          var el = document.getElementById('areaResumen_' + i);
+          if (el) { var h = renderAreaResumen(area); if (el.innerHTML !== h) el.innerHTML = h; }
+          area.objectives.forEach(function(o) {
+            [['indicators', (o.indicators || []).length], ['contents', (o.contents || []).length], ['comp', (o.competencias || []).length]].forEach(function(p) {
+              var c = document.getElementById('cnt_' + o.id + '_' + p[0]);
+              if (c && c.textContent !== String(p[1])) c.textContent = p[1];
+            });
+          });
+        });
+      });
+    }
+
+    function areaPlegada(area) {
+      return area.objectives.length > 0 && area.objectives.every(function(o) {
+        var body = document.getElementById('body_' + o.id);
+        return body && body.classList.contains('hidden');
+      });
+    }
+
+    // «⋯» del ámbito: plegar o desplegar sus objetivos y copiar la organización a los demás ámbitos
+    function openAreaMenu(btn, opts) {
+      var areaIdx = +btn.getAttribute('data-area-idx');
+      var area = state.areas[areaIdx];
+      if (!area) return;
+      var plegada = areaPlegada(area);
+      var items = [{ label: plegada ? 'Desplegar objetivos' : 'Plegar objetivos', icon: plegada ? 'chevronDown' : 'chevronRight', action: function() { toggleAreaCollapse(areaIdx); } }];
+      if (!modoEvaluar() && state.areas.length > 1) {
+        items.push({ label: 'Copiar organización a los demás ámbitos', desc: 'Organización y recursos', icon: 'copy', action: function() { copyOrgAllFields(areaIdx); } });
+      }
+      openMenu(btn, items, Object.assign({ label: 'Acciones del ámbito ' + area.name }, opts));
+    }
+
+    async function copyOrgAllFields(areaIdx) {
+      var src = state.areas[areaIdx];
+      if (!src) return;
+      var others = state.areas.filter(function(a, i) { return i !== areaIdx; });
+      var overwrite = others.some(function(a) { return ORG_FIELDS.some(function(f) { var v = (src.org && src.org[f.key]) || ''; return a.org && a.org[f.key] && a.org[f.key] !== v; }); });
+      if (overwrite && !(await confirmDialog('Algunos ámbitos ya tienen texto en «Organización y recursos» y se sustituirá.', { title: 'Copiar organización', confirmText: 'Sustituir', cancelText: 'Cancelar' }))) return;
+      pushUndo();
+      others.forEach(function(a) { a.org = copyOrg(src.org); orgOpen[a.name] = true; });
+      renderFormView();
+      markDirty();
+      showToast('Organización copiada a ' + others.length + ' ámbito(s)', 'success', { action: 'Deshacer', onAction: undo, duration: 6000 });
+    }
+
     // Sección plegable «Organización y recursos» de cada ámbito
     var orgOpen = {};
     function renderAreaOrg(area, areaIdx) {
@@ -3660,7 +3940,9 @@
       var filled = ORG_FIELDS.filter(function(f) { return String(area.org[f.key] || '').trim(); }).length;
       var multi = state.areas.length > 1;
       var h = '<details class="area-org"' + (orgOpen[area.name] ? ' open' : '') + ' ontoggle="orgOpen[' + jsArg(area.name) + ']=this.open">';
-      h += '<summary>Organización y recursos <span class="area-org-count">' + filled + '/' + ORG_FIELDS.length + '</span></summary>';
+      var estado = filled === ORG_FIELDS.length ? '<span class="area-org-estado is-complete">' + ICONS.check + ' Completo</span>'
+        : (filled ? '<span class="area-org-estado">' + filled + ' de ' + ORG_FIELDS.length + '</span>' : '<span class="area-org-estado is-empty">Sin rellenar</span>');
+      h += '<summary><span class="area-org-titulo">Organización y recursos</span>' + estado + '<span class="area-org-chev" aria-hidden="true">' + ICONS.chevronDown + '</span></summary>';
       h += '<div class="area-org-body">';
       ORG_FIELDS.forEach(function(f) {
         var id = 'org_' + areaIdx + '_' + f.key;
@@ -3722,17 +4004,15 @@
 
     function renderObjectiveCard(obj, index, areaIdx, color) {
       var area = state.areas[areaIdx];
-      var canRemove = area.objectives.length > 1;
-
       var evaluar = modoEvaluar();
 
       var html = '<div class="obj-card" id="obj_' + obj.id + '">';
 
       // Header: plegar/desplegar solo con su botón (el título se edita aparte)
       html += '<div class="obj-header">';
-      html += '<div style="display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1">';
-      html += '<span class="obj-num" style="margin-top:2px">' + (index + 1) + '</span>';
-      html += '<div style="display:flex;flex-direction:column;min-width:0;flex:1">';
+      html += '<div class="obj-head-main">';
+      html += '<span class="obj-num">' + (index + 1) + '</span>';
+      html += '<div class="obj-head-col">';
       if (evaluar) {
         html += '<span class="obj-title-text">' + (String(obj.title || '').trim() ? escHtml(obj.title) : '<span class="ind-sin-texto">Objetivo sin título</span>') + '</span>';
       } else {
@@ -3746,14 +4026,11 @@
       html += '</div>';
       html += '</div>';
       html += '<div class="obj-actions">';
-      var isFirst = index === 0;
-      var isLast = index === area.objectives.length - 1;
       if (!evaluar) {
-      html += '<button class="btn-move-obj" onclick="event.stopPropagation();moveObjective(' + areaIdx + ',\'' + obj.id + '\',-1)" title="Subir objetivo" aria-label="Subir objetivo"' + (isFirst ? ' disabled' : '') + '>' + ICONS.arrowUp + '</button>';
-      html += '<button class="btn-move-obj" onclick="event.stopPropagation();moveObjective(' + areaIdx + ',\'' + obj.id + '\',1)" title="Bajar objetivo" aria-label="Bajar objetivo"' + (isLast ? ' disabled' : '') + '>' + ICONS.arrowDown + '</button>';
-      if (canRemove) {
-        html += '<button class="btn-remove-obj" title="Eliminar objetivo" aria-label="Eliminar objetivo" onclick="event.stopPropagation();removeObjective(' + areaIdx + ',\'' + obj.id + '\')">' + ICONS.trash + '</button>';
-      }
+        // Subir, bajar, duplicar y eliminar en un único «⋯» (la papelera ya no está a la vista)
+        html += '<button type="button" class="btn-item-mas btn-obj-mas" data-area-idx="' + areaIdx + '" data-obj-id="' + obj.id + '" aria-haspopup="menu" aria-expanded="false"'
+          + ' aria-label="' + escAttr('Acciones del objetivo ' + (index + 1) + ': subir, bajar, duplicar, eliminar') + '" title="Subir, bajar, duplicar, eliminar"'
+          + ' onclick="openObjMenu(this)" onkeydown="menuButtonKey(event, openObjMenu)">' + ICONS.more + '</button>';
       }
       html += '<button type="button" class="obj-toggle" id="toggle_' + obj.id + '" aria-expanded="true" aria-controls="body_' + obj.id + '" aria-label="' + escAttr('Plegar o desplegar el objetivo ' + (index + 1)) + '" title="Plegar o desplegar" onclick="toggleObjective(\'' + obj.id + '\')">' + ICONS.chevronDown + '</button>';
       html += '</div></div>';
@@ -3765,7 +4042,7 @@
       // En Editar, sin ninguna valoración no hay columnas ni leyenda (solo «Sin evaluar todavía»)
       html += '<div class="section section-indicators' + (!evaluar && !objetivoEvaluado(obj) ? ' sin-cols' : '') + '">';
       html += '<div class="section-header">';
-      html += '<div class="section-label">Indicadores de evaluación' + (evaluar ? ' · ' + trimActivo : '') + '</div>';
+      html += '<h3 class="section-label">Indicadores de evaluación' + (evaluar ? ' · ' + trimActivo : '<span class="section-count" id="cnt_' + obj.id + '_indicators">' + obj.indicators.length + '</span>') + '</h3>';
       html += '<div class="section-legend">';
       html += '<span><span class="eval-tag eval-tag-ni">NI</span> No iniciado</span>';
       html += '<span><span class="eval-tag eval-tag-ep">EP</span> En proceso</span>';
@@ -3780,19 +4057,19 @@
 
       // Contents (list of rich-text blocks)
       html += '<div class="section section-contents">';
-      html += '<div class="section-label">Contenidos</div>';
+      html += '<h3 class="section-label">Contenidos<span class="section-count" id="cnt_' + obj.id + '_contents">' + (obj.contents || []).length + '</span></h3>';
       html += renderContentsList(obj.id, obj.contents);
       html += '</div>';
 
       // Activities (single rich-text)
       html += '<div class="section section-activities">';
-      html += '<div class="section-label">Actividades</div>';
+      html += '<h3 class="section-label">Actividades</h3>';
       html += renderObjRichField(obj.id, 'activities', obj.activities, 'Ej: Subrayado guiado de datos relevantes...');
       html += '</div>';
 
       // Competencias clave (no se evalúan; se marcan como en Séneca)
       html += '<div class="section section-competencias">';
-      html += '<div class="section-label">Competencias</div>';
+      html += '<h3 class="section-label">Competencias clave<span class="section-count" id="cnt_' + obj.id + '_comp">' + (obj.competencias || []).length + '</span></h3>';
       html += renderCompetencias(obj);
       html += '</div>';
 
@@ -3821,7 +4098,7 @@
         html += renderListItem(objId, listType, item, idx, placeholder, items.length);
       });
       html += '</div>';
-      html += '<button class="btn-add-item" onclick="addListItem(\'' + objId + '\',\'' + listType + '\')">' + ICONS.plus + ' Añadir</button>';
+      html += '<button class="btn-add-item" onclick="addListItem(\'' + objId + '\',\'' + listType + '\')">' + ICONS.plus + ' Añadir indicador</button>';
       return html;
     }
 
@@ -3831,24 +4108,13 @@
       html += '<div class="list-item">';
       html += '<span class="list-num">' + (idx + 1) + '</span>';
       html += '<textarea class="list-textarea" rows="1" placeholder="' + escAttr(placeholder) + '" oninput="autoResize(this);updateListItem(\'' + objId + '\',\'' + listType + '\',\'' + item.id + '\',this.value)">' + escHtml(item.text) + '</textarea>';
-      if (isIndicator) {
-        html += renderCeldasEval(objId, item, idx);
-        var isFirst = idx === 0;
-        var isLast = (typeof total === 'number') ? (idx === total - 1) : false;
-        // Subir, bajar y eliminar; en móvil pasan al menú «⋯»
-        html += '<div class="ind-acciones">';
-        html += '<div class="list-move-group">';
-        html += '<button class="btn-move-item" title="Subir" aria-label="Subir" onclick="moveListItem(\'' + objId + '\',\'' + listType + '\',\'' + item.id + '\',-1)"' + (isFirst ? ' disabled' : '') + '>' + ICONS.arrowUp + '</button>';
-        html += '<button class="btn-move-item" title="Bajar" aria-label="Bajar" onclick="moveListItem(\'' + objId + '\',\'' + listType + '\',\'' + item.id + '\',1)"' + (isLast ? ' disabled' : '') + '>' + ICONS.arrowDown + '</button>';
-        html += '</div>';
-      }
-      html += '<button class="btn-remove-item" title="Eliminar" aria-label="Eliminar" onclick="removeListItem(\'' + objId + '\',\'' + listType + '\',\'' + item.id + '\')">' + ICONS.x + '</button>';
-      if (isIndicator) {
-        html += '<button type="button" class="btn-ind-mas" data-obj-id="' + objId + '" data-item-id="' + item.id + '" aria-haspopup="menu" aria-expanded="false"'
-          + ' aria-label="' + escAttr('Más acciones del indicador ' + (idx + 1) + ': subir, bajar, eliminar') + '" title="Subir, bajar, eliminar"'
-          + ' onclick="openIndicadorMenu(this)" onkeydown="menuButtonKey(event, openIndicadorMenu)">' + ICONS.more + '</button>';
-        html += '</div>';
-      }
+      if (isIndicator) html += renderCeldasEval(objId, item, idx);
+      // Subir, bajar, duplicar y eliminar en el «⋯» (también en escritorio)
+      html += '<div class="ind-acciones">';
+      html += '<button type="button" class="btn-item-mas btn-ind-mas" data-obj-id="' + objId + '" data-item-id="' + item.id + '" aria-haspopup="menu" aria-expanded="false"'
+        + ' aria-label="' + escAttr('Más acciones del indicador ' + (idx + 1) + ': subir, bajar, duplicar, eliminar') + '" title="Subir, bajar, duplicar, eliminar"'
+        + ' onclick="openIndicadorMenu(this)" onkeydown="menuButtonKey(event, openIndicadorMenu)">' + ICONS.more + '</button>';
+      html += '</div>';
       html += '</div>';
       // En Editar las observaciones solo se leen; se escriben en modo Evaluar
       if (isIndicator && String(item.observaciones || '').trim()) {
@@ -3870,9 +4136,6 @@
 
     function renderContentItem(objId, item, idx, total) {
       var editorId = 'rich_' + objId + '_contents_' + item.id;
-      var canRemove = total > 1;
-      var isFirst = idx === 0;
-      var isLast = idx === total - 1;
       var html = '<div class="content-item" data-item-id="' + item.id + '">';
       html += '<span class="list-num content-num">' + (idx + 1) + '</span>';
       html += '<div class="richtext-wrap richtext-wrap-inline content-editor-wrap">';
@@ -3888,11 +4151,9 @@
            + ' onblur="updateContentItem(\'' + objId + '\',\'' + item.id + '\',this)">'
            + sanitizeRich(item.text || '') + '</div>';
       html += '</div>';
-      html += '<div class="list-move-group">';
-      html += '<button class="btn-move-item" title="Subir" aria-label="Subir" onclick="moveContentItem(\'' + objId + '\',\'' + item.id + '\',-1)"' + (isFirst ? ' disabled' : '') + '>' + ICONS.arrowUp + '</button>';
-      html += '<button class="btn-move-item" title="Bajar" aria-label="Bajar" onclick="moveContentItem(\'' + objId + '\',\'' + item.id + '\',1)"' + (isLast ? ' disabled' : '') + '>' + ICONS.arrowDown + '</button>';
-      html += '</div>';
-      html += '<button class="btn-remove-item" title="Eliminar" aria-label="Eliminar"' + (canRemove ? '' : ' disabled style="visibility:hidden"') + ' onclick="removeContentItem(\'' + objId + '\',\'' + item.id + '\')">' + ICONS.x + '</button>';
+      html += '<button type="button" class="btn-item-mas btn-cont-mas" data-obj-id="' + objId + '" data-item-id="' + item.id + '" aria-haspopup="menu" aria-expanded="false"'
+        + ' aria-label="' + escAttr('Más acciones del contenido ' + (idx + 1) + ': subir, bajar, duplicar, eliminar') + '" title="Subir, bajar, duplicar, eliminar"'
+        + ' onclick="openContenidoMenu(this)" onkeydown="menuButtonKey(event, openContenidoMenu)">' + ICONS.more + '</button>';
       html += '</div>';
       return html;
     }
@@ -4074,7 +4335,7 @@
       var btn = itemId ? el.querySelector('.eval-btn') : null;
       if (btn) btn.focus({ preventScroll: true });
     }
-    // «⋯» de cada indicador (móvil): subir, bajar y eliminar
+    // «⋯» de cada indicador: subir, bajar, duplicar y eliminar
     function openIndicadorMenu(btn, opts) {
       var objId = btn.getAttribute('data-obj-id'), itemId = btn.getAttribute('data-item-id');
       var found = findObjInAreas(objId);
@@ -4092,16 +4353,128 @@
       var items = [];
       if (idx > 0) items.push({ label: 'Subir', icon: 'arrowUp', action: function() { moveListItem(objId, 'indicators', itemId, -1); enfocar(itemId); } });
       if (idx < arr.length - 1) items.push({ label: 'Bajar', icon: 'arrowDown', action: function() { moveListItem(objId, 'indicators', itemId, 1); enfocar(itemId); } });
+      items.push({ label: 'Duplicar', icon: 'copy', action: function() { duplicateListItem(objId, 'indicators', itemId); } });
       if (arr.length > 1) {
-        if (items.length) items.push('sep');
+        items.push('sep');
         items.push({ label: 'Eliminar', icon: 'trash', danger: true, action: function() {
           var vecino = arr[idx + 1] || arr[idx - 1];
           removeListItem(objId, 'indicators', itemId);
           if (vecino) enfocar(vecino.id);
         } });
       }
-      if (!items.length) return;
       openMenu(btn, items, Object.assign({ label: 'Acciones del indicador ' + (idx + 1) }, opts));
+    }
+
+    // «⋯» de cada contenido: subir, bajar, duplicar y eliminar
+    function openContenidoMenu(btn, opts) {
+      var objId = btn.getAttribute('data-obj-id'), itemId = btn.getAttribute('data-item-id');
+      var found = findObjInAreas(objId);
+      if (!found) return;
+      var arr = found.obj.contents;
+      var idx = arr.findIndex(function(c) { return c.id === itemId; });
+      if (idx < 0) return;
+      function enfocar(id) {
+        var b = document.querySelector('#contents_' + objId + ' .content-item[data-item-id="' + id + '"] .btn-cont-mas');
+        if (b) b.focus();
+      }
+      var items = [];
+      if (idx > 0) items.push({ label: 'Subir', icon: 'arrowUp', action: function() { moveContentItem(objId, itemId, -1); enfocar(itemId); } });
+      if (idx < arr.length - 1) items.push({ label: 'Bajar', icon: 'arrowDown', action: function() { moveContentItem(objId, itemId, 1); enfocar(itemId); } });
+      items.push({ label: 'Duplicar', icon: 'copy', action: function() { duplicateContentItem(objId, itemId); } });
+      if (arr.length > 1) {
+        items.push('sep');
+        items.push({ label: 'Eliminar', icon: 'trash', danger: true, action: function() {
+          var vecino = arr[idx + 1] || arr[idx - 1];
+          removeContentItem(objId, itemId);
+          if (vecino) enfocar(vecino.id);
+        } });
+      }
+      openMenu(btn, items, Object.assign({ label: 'Acciones del contenido ' + (idx + 1) }, opts));
+    }
+
+    // «⋯» de cada objetivo: subir, bajar, duplicar y eliminar (con confirmación y «Deshacer»)
+    function openObjMenu(btn, opts) {
+      var areaIdx = +btn.getAttribute('data-area-idx'), objId = btn.getAttribute('data-obj-id');
+      var area = state.areas[areaIdx];
+      if (!area) return;
+      var idx = area.objectives.findIndex(function(o) { return o.id === objId; });
+      if (idx < 0) return;
+      function enfocar() {
+        var b = document.querySelector('#obj_' + objId + ' .btn-obj-mas');
+        if (b) { b.focus({ preventScroll: true }); b.closest('.obj-card').scrollIntoView({ block: 'nearest' }); }
+      }
+      var items = [];
+      if (idx > 0) items.push({ label: 'Subir', icon: 'arrowUp', action: function() { moveObjective(areaIdx, objId, -1); enfocar(); } });
+      if (idx < area.objectives.length - 1) items.push({ label: 'Bajar', icon: 'arrowDown', action: function() { moveObjective(areaIdx, objId, 1); enfocar(); } });
+      items.push({ label: 'Duplicar objetivo', icon: 'copy', action: function() { duplicateObjective(areaIdx, objId); } });
+      if (area.objectives.length > 1) {
+        items.push('sep');
+        items.push({ label: 'Eliminar objetivo…', icon: 'trash', danger: true, action: function() { removeObjective(areaIdx, objId); } });
+      }
+      openMenu(btn, items, Object.assign({ label: 'Acciones del objetivo ' + (idx + 1) }, opts));
+    }
+
+    // Duplicar: copia el texto, sin valoraciones ni observaciones, justo debajo del original
+    function duplicateListItem(objId, listType, itemId) {
+      var found = findObjInAreas(objId);
+      if (!found) return;
+      var arr = found.obj[listType];
+      var idx = arr.findIndex(function(i) { return i.id === itemId; });
+      if (idx < 0) return;
+      pushUndo();
+      var copia = { id: uid(), text: arr[idx].text || '' };
+      if (listType === 'indicators') { copia.eval1T = ''; copia.eval2T = ''; copia.eval3T = ''; copia.observaciones = ''; }
+      arr.splice(idx + 1, 0, copia);
+      markDirty();
+      rerenderDynamicList(objId, listType);
+      var ta = document.querySelector('#list_' + objId + '_' + listType + ' .list-item-wrap[data-item-id="' + copia.id + '"] .list-textarea');
+      if (ta) ta.focus();
+      showToast('Indicador duplicado', 'success', { action: 'Deshacer', onAction: undo, duration: 6000 });
+    }
+
+    function duplicateContentItem(objId, itemId) {
+      var found = findObjInAreas(objId);
+      if (!found) return;
+      var arr = found.obj.contents;
+      var idx = arr.findIndex(function(c) { return c.id === itemId; });
+      if (idx < 0) return;
+      pushUndo();
+      var copia = { id: uid(), text: arr[idx].text || '' };
+      arr.splice(idx + 1, 0, copia);
+      markDirty();
+      rerenderContentsList(objId);
+      var ed = document.getElementById('rich_' + objId + '_contents_' + copia.id);
+      if (ed) ed.focus();
+      showToast('Contenido duplicado', 'success', { action: 'Deshacer', onAction: undo, duration: 6000 });
+    }
+
+    function duplicateObjective(areaIdx, objId) {
+      var area = state.areas[areaIdx];
+      if (!area) return;
+      var idx = area.objectives.findIndex(function(o) { return o.id === objId; });
+      if (idx < 0) return;
+      var o = area.objectives[idx];
+      pushUndo();
+      var copia = {
+        id: uid(), title: o.title || '', eval1T: '', eval2T: '', eval3T: '',
+        indicators: (o.indicators || []).map(function(i) { return { id: uid(), text: i.text || '', eval1T: '', eval2T: '', eval3T: '', observaciones: '' }; }),
+        contents: (o.contents || []).map(function(c) { return { id: uid(), text: c.text || '' }; }),
+        activities: o.activities || '',
+        competencias: (o.competencias || []).slice()
+      };
+      if (!copia.indicators.length) copia.indicators.push({ id: uid(), text: '', eval1T: '', eval2T: '', eval3T: '', observaciones: '' });
+      if (!copia.contents.length) copia.contents.push({ id: uid(), text: '' });
+      area.objectives.splice(idx + 1, 0, copia);
+      markDirty();
+      renderFormView();
+      var card = document.getElementById('obj_' + copia.id);
+      if (card) {
+        card.scrollIntoView({ block: 'start' });
+        window.scrollBy(0, -(parseInt(getComputedStyle(document.documentElement).getPropertyValue('--header-offset'), 10) || 120));
+        var t = card.querySelector('.obj-title-text[contenteditable]');
+        if (t) t.focus({ preventScroll: true });
+      }
+      showToast('Objetivo duplicado (sin valoraciones)', 'success', { action: 'Deshacer', onAction: undo, duration: 6000 });
     }
 
     /* ─── Valoración con botones NI · EP · C (un clic; volver a pulsar el activo la quita) ─── */
@@ -4394,6 +4767,7 @@
     function markDirty() {
       state.dirty = true;
       updateBadge();
+      refreshEditarContadores();
       scheduleDraftSave();
       if (dirtyRecomputeTimer) clearTimeout(dirtyRecomputeTimer);
       dirtyRecomputeTimer = setTimeout(function() {
@@ -4532,19 +4906,28 @@
       found.obj[listType].push(newItem);
       markDirty();
 
+      var list = rerenderDynamicList(objId, listType);
+      if (!list) return;
+      var lastWrap = list.lastElementChild;
+      var ta = lastWrap ? lastWrap.querySelector('.list-textarea') : null;
+      if (ta) ta.focus();
+    }
+
+    // Redibuja una lista de indicadores sin tocar el resto de la ficha
+    function rerenderDynamicList(objId, listType) {
+      var found = findObjInAreas(objId);
+      if (!found) return null;
       var list = document.getElementById('list_' + objId + '_' + listType);
-      if (!list) { renderFormView(); return; }
+      if (!list) { renderFormView(); return null; }
       var arr = found.obj[listType];
-      list.classList.remove('has-one');
       list.innerHTML = '';
       arr.forEach(function(item, i) {
         list.insertAdjacentHTML('beforeend', renderListItem(objId, listType, item, i, getPlaceholder(listType), arr.length));
       });
       list.querySelectorAll('.list-textarea, .ind-obs-textarea').forEach(function(ta) { autoResize(ta); });
+      list.classList.toggle('has-one', arr.length <= 1);
       if (listType === 'indicators') refreshObjProgress(found.obj);
-      var lastWrap = list.lastElementChild;
-      var ta = lastWrap ? lastWrap.querySelector('.list-textarea') : null;
-      if (ta) ta.focus();
+      return list;
     }
 
     function moveListItem(objId, listType, itemId, direction) {
@@ -4561,14 +4944,7 @@
       arr[newIdx] = tmp;
       markDirty();
 
-      var list = document.getElementById('list_' + objId + '_' + listType);
-      if (!list) { renderFormView(); return; }
-      list.innerHTML = '';
-      arr.forEach(function(item, i) {
-        list.insertAdjacentHTML('beforeend', renderListItem(objId, listType, item, i, getPlaceholder(listType), arr.length));
-      });
-      list.querySelectorAll('.list-textarea, .ind-obs-textarea').forEach(function(ta) { autoResize(ta); });
-      if (listType === 'indicators') refreshObjProgress(found.obj);
+      rerenderDynamicList(objId, listType);
     }
 
     function removeListItem(objId, listType, itemId) {
@@ -4578,16 +4954,7 @@
       found.obj[listType] = found.obj[listType].filter(function(i) { return i.id !== itemId; });
       markDirty();
 
-      var list = document.getElementById('list_' + objId + '_' + listType);
-      if (!list) { renderFormView(); return; }
-      var arr = found.obj[listType];
-      list.innerHTML = '';
-      arr.forEach(function(item, i) {
-        list.insertAdjacentHTML('beforeend', renderListItem(objId, listType, item, i, getPlaceholder(listType), arr.length));
-      });
-      list.querySelectorAll('.list-textarea, .ind-obs-textarea').forEach(function(ta) { autoResize(ta); });
-      if (arr.length <= 1) list.classList.add('has-one');
-      if (listType === 'indicators') refreshObjProgress(found.obj);
+      if (!rerenderDynamicList(objId, listType)) return;
 
       var label = 'Indicador';
       showToast(label + ' eliminado', 'info', { action: 'Deshacer', onAction: undo, duration: 6000 });
@@ -6825,6 +7192,15 @@
       var cambios = [], faltan = [], nObj = 0, nInd = 0;
       var todos = [];
       state.areas.forEach(function(a) { (a.objectives || []).forEach(function(o) { todos.push({ area: a, obj: o }); }); });
+      // La app guarda UNA observación por indicador que se arrastra de un trimestre a otro: si lo pegado es
+      // de un trimestre anterior al último que ya tiene valoraciones en la ficha, sus observaciones no se aplican
+      var ultimoT = -1;
+      todos.forEach(function(x) {
+        TRIMESTRES.forEach(function(t, n) {
+          if (String(x.obj['eval' + t] || '').trim() || (x.obj.indicators || []).some(function(i) { return String(i['eval' + t] || '').trim(); })) ultimoT = Math.max(ultimoT, n);
+        });
+      });
+      var sinObs = !!parsed.trimestre && TRIMESTRES.indexOf(parsed.trimestre) < ultimoT;
       parsed.areas.forEach(function(pa) {
         pa.objectives.forEach(function(po) {
           var k = clave(po.title);
@@ -6845,9 +7221,10 @@
               todos.some(function(x) { ind = (x.obj.indicators || []).filter(function(y) { return clave(y.text) === ki; })[0]; return !!ind; });
             }
             var e = pi.evals || {};
-            var hay = e.eval1T || e.eval2T || e.eval3T || e.observaciones;
+            var hay = e.eval1T || e.eval2T || e.eval3T || (!sinObs && e.observaciones);
             if (!ind) { if (hay) faltan.push('Indicador «' + corto(pi.text) + '»'); return; }
-            ['eval1T', 'eval2T', 'eval3T', 'observaciones'].forEach(function(c) { if (e[c]) cambios.push({ item: ind, campo: c, valor: e[c] }); });
+            // Un blanco nunca borra: solo se aplican los valores no vacíos
+            ['eval1T', 'eval2T', 'eval3T'].concat(sinObs ? [] : ['observaciones']).forEach(function(c) { if (e[c]) cambios.push({ item: ind, campo: c, valor: e[c] }); });
             if (hay) nInd++;
           });
         });
@@ -6858,7 +7235,8 @@
       }
       var trim = parsed.trimestre ? ' del ' + parsed.trimestre : '';
       var msg = 'Se aplicarán las valoraciones' + trim + ' copiadas de Séneca: ' + nObj + ' objetivo(s) y ' + nInd + ' indicador(es). ' +
-        'Solo cambian valoraciones y observaciones; el programa no se toca y podrás deshacer.';
+        (sinObs ? 'Solo cambian valoraciones; el programa no se toca y podrás deshacer. Las observaciones no se cambian porque la ficha ya tiene un trimestre posterior (' + TRIMESTRES[ultimoT] + ').'
+          : 'Solo cambian valoraciones y observaciones; el programa no se toca y podrás deshacer.');
       if (faltan.length) msg += ' No están en la ficha (' + faltan.length + '): ' + faltan.slice(0, 5).join('; ') + (faltan.length > 5 ? '; …' : '') + '.';
       if (!(await confirmDialog(msg, { title: 'Importar evaluación', confirmText: 'Aplicar', cancelText: 'Cancelar' }))) return;
       pushUndo();
