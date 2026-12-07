@@ -39,6 +39,18 @@ En **Apartados del documento**, «⬇ Copiar el programa completo» recorre toda
 - pégalo en la app (ficha → **Más → Importar en esta ficha…**, o en la lista **Importar → Programa pegado**), o
 - pégalo en la IA con la skill para editarlo, copia el resultado, cambia a **App → Séneca**, pulsa «Pegar datos copiados» y «Rellenar todo el programa» con la casilla de borrar marcada (en «Opciones»): Séneca quedará igual que el programa editado.
 
+## Evaluación desde la lista de PE (el panel abre el alumno)
+No hace falta abrir el alumno a mano. En Séneca ve a la **lista de PE** («PROGRAMA ESPECIFICO (PE)», con los alumnos y sus cursos):
+- **App → Séneca**, con los datos de la app pegados: el panel busca al alumno de los datos (compara las palabras del nombre sin tildes y en cualquier orden: «Apellidos, Nombre» o «Nombre Apellidos»; el NIE no se lee) y elige su PE del **curso de creación actual** (o, si no tiene, el más reciente). Muestra «Alumno: … — encontrado en Séneca» y el botón **▶ Abrir y volcar evaluación del 2T**: abre el menú de esa fila → **Valoración continua/final** y vuelca la evaluación con las mismas reglas de abajo (edita la del trimestre o la crea con +, nunca duplica, se para si falta la anterior, pulsa Aceptar, nunca «Finalizar» ni «Borrar»). **Solo abrir** se queda en la lista de valoraciones.
+- **Séneca → App**: elige el alumno en el desplegable (o sale ya elegido si hay datos pegados) y pulsa **⬇ Abrir y copiar evaluación del 2T**.
+- Si no está en la página que se ve, pasa las páginas de la lista (hasta 15) hasta encontrarlo; si no aparece, avisa (revisa los filtros: año académico, curso, unidad). Si hay varios PE posibles (dos alumnos con el mismo nombre o dos PE del mismo curso), muestra la lista corta para que elijas.
+- Si en Séneca «Valoración continua/final» sale en gris (no disponible) para ese PE, se para y lo dice.
+
+## Resultado de cada traspaso
+Al terminar bien un traspaso automático (volcado o copia de evaluación, programa completo, mapa de relaciones), arriba del panel aparece un **check verde** «Traspaso completado» con qué se ha hecho, el alumno, el trimestre, cuántos objetivos e indicadores y la fecha y hora. Si algo falla, sale un bloque **rojo** con el paso donde se paró y el motivo. Se quita con × o al empezar otra acción.
+
+Privacidad: los nombres de la lista de Séneca solo se usan en memoria para emparejar; no se guardan ni se copian en el JSON, y el NIE no sale de la página.
+
 ## Evaluación (valoraciones por trimestre)
 En Séneca, abre el PE del alumno → **Valoración continua/final** («PE: VALORACION CONTINUA / FINAL DE LOS PROGRESOS REALIZADOS»). El panel muestra las valoraciones que hay y a qué trimestre corresponde cada una: se ordenan **por fecha**; la 1.ª es el **1T**, la 2.ª el **2T** y la 3.ª el **3T**. Elige el trimestre (por defecto el del calendario: septiembre–diciembre 1T, enero–marzo 2T, abril–agosto 3T).
 

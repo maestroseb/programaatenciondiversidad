@@ -6,6 +6,7 @@
   --sen: #0a6a5e; --sen-suave: #e1f3ef; --sen-tinta: #07554b;
   --on-acento: #fff;
   --ok: #26702b; --ok-suave: #e6f3e7; --falta: #8a5200; --falta-suave: #fbf0df; --sobra: #b3261e; --sobra-suave: #fbe9e7;
+  --on-ok: #fff;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -14,6 +15,7 @@
     --sen: #6cd0bf; --sen-suave: #142f2b; --sen-tinta: #8de0d1;
     --on-acento: #0b1620;
     --ok: #86cf8a; --ok-suave: #1b2e1d; --falta: #f2b75e; --falta-suave: #34291a; --sobra: #f4958c; --sobra-suave: #3a201e;
+    --on-ok: #0c1d0e;
   }
 }
 body[data-sentido="app"] { --acento: var(--app); --acento-suave: var(--app-suave); --acento-tinta: var(--app-tinta); }
@@ -132,3 +134,33 @@ ol.ruta li { background: none; border: 0; padding: 2px 0; margin: 0; font-size: 
 .camino { font-weight: 650; }
 
 .aviso { font-size: 12px; color: var(--muted); border-top: 1px solid var(--borde); margin: 4px 12px 0; padding: 10px 0 14px; }
+
+/* Lista de PE: alumno encontrado y elección entre varios PE */
+.tarjeta-alumno { margin: 4px 0 6px; padding: 8px 10px; border-radius: 8px; background: var(--chip); border-left: 4px solid var(--borde); }
+.tarjeta-alumno.encontrado { border-left-color: var(--ok); }
+.tarjeta-alumno .etiqueta { margin: 0 0 1px; }
+.tarjeta-alumno .nombre { margin: 0; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.tarjeta-alumno .estado-pe { margin: 2px 0 0; font-size: 13px; font-weight: 600; color: var(--ok); }
+.tarjeta-alumno button.mini { margin-top: 6px; }
+ul.opciones-pe li { padding: 0; background: none; border: 0; }
+button.opcion-pe { width: 100%; text-align: left; padding: 8px 10px; background: var(--card); color: var(--fg); border: 1px solid var(--borde); border-left: 4px solid var(--acento); font-size: 13px; }
+button.opcion-pe:hover { background: var(--acento-suave); }
+button.opcion-pe span { color: var(--muted); }
+
+/* Resultado del último traspaso (check verde / bloque rojo) */
+.resultado { position: relative; display: flex; gap: 12px; align-items: flex-start; margin: 12px 0 0; padding: 14px 36px 12px 12px; border-radius: 12px; border: 2px solid var(--ok); background: var(--ok-suave); }
+.resultado[hidden] { display: none; }
+.resultado .circulo { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ok); color: var(--on-ok); font-size: 26px; font-weight: 800; line-height: 1; }
+.resultado .cuerpo { min-width: 0; flex: 1; }
+.resultado h2 { margin: 2px 0 6px; font-size: 17px; color: var(--ok); }
+.resultado dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; font-size: 13px; }
+.resultado dt { color: var(--muted); }
+.resultado dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.resultado .nota { margin-top: 6px; }
+.resultado .cerrar { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 20px; line-height: 1; }
+.resultado .cerrar:hover { color: var(--fg); background: var(--card); }
+.resultado.fallo { border-color: var(--sobra); background: var(--sobra-suave); }
+.resultado.fallo .circulo { background: var(--sobra); color: var(--on-ok); }
+.resultado.fallo h2 { color: var(--sobra); }
+#estado.detalle { font-weight: 400; font-size: 13px; border-left-color: var(--borde); background: var(--chip); }
+#estado.atencion { border-left-color: var(--falta); background: var(--falta-suave); }
