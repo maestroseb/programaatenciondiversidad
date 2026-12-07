@@ -6528,7 +6528,9 @@
             objectives: a.objectives.map(function(o) {
               return {
                 include: true, title: o.title, warnings: o.warnings,
+                evals: o.evals || {},
                 indicators: o.indicators.map(function(x) { return x.text; }),
+                indEvals: o.indicators.map(function(x) { return x.evals || {}; }), // misma posición que «indicators»
                 contents: o.contents.map(function(x) { return richToPlain(x.text); }),
                 activities: o.activities.map(richToPlain),
                 competencias: (o.competencias || []).slice()
@@ -6584,7 +6586,8 @@
 
       var h = '<div class="card imp-review"><div class="card-body">';
       h += '<div class="card-title"><span class="card-icon">' + ICONS.upload + '</span> Revisión de la importación</div>';
-      h += '<p class="imp-sub">' + escHtml(d.fileName || '') + ' · ' + d.areas.length + ' ámbitos · ' + nObj + ' objetivos · ' + nInd + ' indicadores</p>';
+      h += '<p class="imp-sub">' + escHtml(d.fileName || '') + ' · ' + d.areas.length + ' ámbitos · ' + nObj + ' objetivos · ' + nInd + ' indicadores' +
+        (d.nEvals ? ' · con valoraciones (se copian a la ficha)' : '') + '</p>';
       var nWarn = d.warningCount - (d.warnings.length - globalWarn.length);
       h += nWarn
         ? '<div class="imp-banner warn">Hay <strong>' + nWarn + '</strong> aviso(s). Revisa los apartados marcados con ⚠️' + (d.fileName === 'Generado con IA' ? '' : ' comparándolos con el PDF') + '.</div>'
@@ -6690,7 +6693,17 @@
         var k = senecaNorm(c);
         return COMPETENCIAS.filter(function(x) { return senecaNorm(x) === k; })[0] || c;
       };
+      // Valoraciones (campos opcionales «valoracion» y «evaluacion»): solo NI/EP/C
+      var nota = function(v) { v = String(v || '').trim().toUpperCase(); return ['NI', 'EP', 'C'].indexOf(v) !== -1 ? v : ''; };
+      var evalsDe = function(src, conObs) {
+        var e = { eval1T: nota(src && src['1T']), eval2T: nota(src && src['2T']), eval3T: nota(src && src['3T']) };
+        if (conObs) e.observaciones = String((src && src.observaciones) || '').trim();
+        return e;
+      };
+      var nEvals = 0;
+      var cuenta = function(e) { ['eval1T', 'eval2T', 'eval3T', 'observaciones'].forEach(function(k) { if (e[k]) nEvals++; }); return e; };
       var out = {
+        soloEvaluacion: j.soloEvaluacion === true, trimestre: TRIMESTRES.indexOf(j.trimestre) !== -1 ? j.trimestre : '',
         studentName: String(j.alumno || '').trim(), course: String(j.curso || '').trim(), rawCourse: String(j.curso || '').trim(),
         unidad: String(j.unidad || '').trim(), fechaElaboracion: String(j.fechaElaboracion || '').trim(), fechaFinVigencia: String(j.fechaFinVigencia || '').trim() || finVigenciaPorDefecto(),
         profesionales: [], unrecognized: [], emptyAreas: [], areas: []
@@ -6702,15 +6715,23 @@
           org: { organizacion: String(org.organizacion || '').trim(), recursos: String(org.recursos || '').trim() },
           objectives: (a.objetivos || []).filter(function(o) { return o && String(o.objetivo || '').trim(); }).map(function(o, i) {
             var num = function(x, k) { return { num: (i + 1) + '.' + (k + 1), text: x }; };
+            var evs = (Array.isArray(o.evaluacion) ? o.evaluacion : []).filter(function(e) { return e && String(e.indicador || '').trim(); });
+            var porTexto = {};
+            evs.forEach(function(e) { porTexto[senecaNorm(e.indicador)] = e; });
+            var inds = list(o.indicadores);
+            if (!inds.length) inds = evs.map(function(e) { return String(e.indicador).trim(); });
             return {
               num: String(i + 1), title: String(o.objetivo).trim(),
-              indicators: list(o.indicadores).map(num), contents: list(o.contenidos).map(num),
+              evals: cuenta(evalsDe(o.valoracion, false)),
+              indicators: inds.map(function(t, k) { var x = num(t, k); x.evals = cuenta(evalsDe(porTexto[senecaNorm(t)], true)); return x; }),
+              contents: list(o.contenidos).map(num),
               activities: list(o.actividades), competencias: list(o.competencias).map(canonComp)
             };
           })
         };
         if (area.objectives.length) out.areas.push(area); else out.emptyAreas.push(area.name);
       });
+      out.nEvals = nEvals;
       return out;
     }
 
@@ -6738,9 +6759,12 @@
       });
       if (!text) return;
       var parsed = parsePaeSeneca(text);
+      if (parsed.soloEvaluacion) { await importEvaluacion(parsed); return; }
       var nObj = parsed.areas.reduce(function(n, a) { return n + a.objectives.length; }, 0);
       if (!(await confirmDialog('Los ámbitos y objetivos de la ficha se sustituirán por los pegados (' + parsed.areas.length + ' ámbitos, ' + nObj + ' objetivos). ' +
-          'Se conservan las valoraciones de los objetivos e indicadores que no cambien de texto. Los datos del alumno no se tocan y podrás deshacer.',
+          'Se conservan las valoraciones de los objetivos e indicadores que no cambien de texto' +
+          (parsed.nEvals ? '; las valoraciones que trae lo pegado sustituyen a las de la ficha en los trimestres en que tienen valor' : '') +
+          '. Los datos del alumno no se tocan y podrás deshacer.',
           { title: 'Importar en esta ficha', confirmText: 'Sustituir', cancelText: 'Cancelar', danger: true }))) return;
 
       syncDomFieldsToState();
@@ -6760,13 +6784,23 @@
             var prevInd = {};
             ((prev && prev.indicators) || []).forEach(function(x) { prevInd[senecaNorm(x.text)] = x; });
             var inds = nonEmpty(o.indicators.map(function(x) { return x.text; }));
+            // Valoraciones pegadas (si las trae): mandan sobre las de la ficha en los trimestres con valor
+            var nuevaInd = {};
+            o.indicators.forEach(function(x) { nuevaInd[senecaNorm(x.text)] = x.evals || {}; });
+            var ev = o.evals || {};
+            prev = prev || {};
             return {
               id: uid(),
               title: o.title,
-              eval1T: prev ? prev.eval1T || '' : '', eval2T: prev ? prev.eval2T || '' : '', eval3T: prev ? prev.eval3T || '' : '',
+              eval1T: ev.eval1T || prev.eval1T || '', eval2T: ev.eval2T || prev.eval2T || '', eval3T: ev.eval3T || prev.eval3T || '',
               indicators: (inds.length ? inds : ['']).map(function(t) {
                 var p = prevInd[senecaNorm(t)] || {};
-                return { id: uid(), text: t, eval1T: p.eval1T || '', eval2T: p.eval2T || '', eval3T: p.eval3T || '', observaciones: p.observaciones || '' };
+                var q = nuevaInd[senecaNorm(t)] || {};
+                return {
+                  id: uid(), text: t,
+                  eval1T: q.eval1T || p.eval1T || '', eval2T: q.eval2T || p.eval2T || '', eval3T: q.eval3T || p.eval3T || '',
+                  observaciones: q.observaciones || p.observaciones || ''
+                };
               }),
               contents: normalizeContentsField(nonEmpty(o.contents.map(function(x) { return x.text; })).map(function(t) { return { text: plainToRich(t) }; })),
               activities: normalizeRichField(nonEmpty(o.activities).map(function(t) { return { text: plainToRich(t) }; })),
@@ -6779,6 +6813,58 @@
       markDirty();
       renderFormView();
       showToast('Programa importado en la ficha. Revisa y pulsa Guardar.', 'success', { action: 'Deshacer', onAction: undo, duration: 8000 });
+    }
+
+    // Lo copiado de una valoración de Séneca con la extensión («soloEvaluacion»): aplica las valoraciones
+    // de ese trimestre a los objetivos e indicadores de la ficha con el mismo texto. El programa no se toca.
+    async function importEvaluacion(parsed) {
+      var clave = function(s) { return senecaNorm(String(s || '').replace(/^\s*\d+\s*\.\s*/, '')).replace(/[\s.;:,]+$/, ''); };
+      var corto = function(s) { s = String(s || ''); return s.length > 60 ? s.slice(0, 57) + '…' : s; };
+      syncDomFieldsToState();
+      var cambios = [], faltan = [], nObj = 0, nInd = 0;
+      var todos = [];
+      state.areas.forEach(function(a) { (a.objectives || []).forEach(function(o) { todos.push({ area: a, obj: o }); }); });
+      parsed.areas.forEach(function(pa) {
+        pa.objectives.forEach(function(po) {
+          var k = clave(po.title);
+          // Primero en el mismo ámbito; si no, en cualquiera
+          var hit = todos.filter(function(x) { return senecaNorm(x.area.name) === senecaNorm(pa.name) && clave(x.obj.title) === k; })[0] ||
+            todos.filter(function(x) { return clave(x.obj.title) === k; })[0];
+          if (!hit) { faltan.push('Objetivo «' + corto(po.title) + '»'); return; }
+          var o = hit.obj;
+          TRIMESTRES.forEach(function(t) {
+            var v = po.evals && po.evals['eval' + t];
+            if (v) cambios.push({ item: o, campo: 'eval' + t, valor: v });
+          });
+          if (po.evals && (po.evals.eval1T || po.evals.eval2T || po.evals.eval3T)) nObj++;
+          po.indicators.forEach(function(pi) {
+            var ki = clave(pi.text);
+            var ind = (o.indicators || []).filter(function(x) { return clave(x.text) === ki; })[0];
+            if (!ind) {
+              todos.some(function(x) { ind = (x.obj.indicators || []).filter(function(y) { return clave(y.text) === ki; })[0]; return !!ind; });
+            }
+            var e = pi.evals || {};
+            var hay = e.eval1T || e.eval2T || e.eval3T || e.observaciones;
+            if (!ind) { if (hay) faltan.push('Indicador «' + corto(pi.text) + '»'); return; }
+            ['eval1T', 'eval2T', 'eval3T', 'observaciones'].forEach(function(c) { if (e[c]) cambios.push({ item: ind, campo: c, valor: e[c] }); });
+            if (hay) nInd++;
+          });
+        });
+      });
+      if (!cambios.length) {
+        showToast(faltan.length ? 'Ningún objetivo ni indicador de lo pegado coincide con los de la ficha.' : 'Lo pegado no trae valoraciones.', 'error');
+        return;
+      }
+      var trim = parsed.trimestre ? ' del ' + parsed.trimestre : '';
+      var msg = 'Se aplicarán las valoraciones' + trim + ' copiadas de Séneca: ' + nObj + ' objetivo(s) y ' + nInd + ' indicador(es). ' +
+        'Solo cambian valoraciones y observaciones; el programa no se toca y podrás deshacer.';
+      if (faltan.length) msg += ' No están en la ficha (' + faltan.length + '): ' + faltan.slice(0, 5).join('; ') + (faltan.length > 5 ? '; …' : '') + '.';
+      if (!(await confirmDialog(msg, { title: 'Importar evaluación', confirmText: 'Aplicar', cancelText: 'Cancelar' }))) return;
+      pushUndo();
+      cambios.forEach(function(c) { c.item[c.campo] = c.valor; });
+      markDirty();
+      renderFormView();
+      showToast('Evaluación' + trim + ' importada: ' + nObj + ' objetivo(s) y ' + nInd + ' indicador(es). Revisa y pulsa Guardar.', 'success', { action: 'Deshacer', onAction: undo, duration: 8000 });
     }
 
     async function confirmSenecaImport() {
@@ -6808,12 +6894,17 @@
           programa: a.programa,
           org: (function() { var org = copyOrg(a.org); ORG_FIELDS.forEach(function(f) { org[f.key] = String(org[f.key]).trim(); }); return org; })(),
           objectives: a.objectives.map(function(o) {
-            var inds = nonEmpty(o.indicators);
+            // Las valoraciones del programa pegado (si las trae) se emparejan por posición antes de quitar los vacíos
+            var inds = o.indicators.map(function(t, k) { return { text: String(t || '').trim(), ev: (o.indEvals || [])[k] || {} }; })
+              .filter(function(x) { return x.text; });
+            var ev = o.evals || {};
             return {
               id: uid(),
               title: String(o.title).trim(),
-              eval1T: '', eval2T: '', eval3T: '',
-              indicators: (inds.length ? inds : ['']).map(function(t) { return { id: uid(), text: t, eval1T: '', eval2T: '', eval3T: '', observaciones: '' }; }),
+              eval1T: ev.eval1T || '', eval2T: ev.eval2T || '', eval3T: ev.eval3T || '',
+              indicators: (inds.length ? inds : [{ text: '', ev: {} }]).map(function(x) {
+                return { id: uid(), text: x.text, eval1T: x.ev.eval1T || '', eval2T: x.ev.eval2T || '', eval3T: x.ev.eval3T || '', observaciones: x.ev.observaciones || '' };
+              }),
               contents: normalizeContentsField(nonEmpty(o.contents).map(function(t) { return { text: plainToRich(t) }; })),
               activities: normalizeRichField(nonEmpty(o.activities).map(function(t) { return { text: plainToRich(t) }; })),
               competencias: o.competencias.slice()
@@ -7267,7 +7358,18 @@
     }
 
     /* ─── Copiar para Séneca ─── */
-    // Formato estable (versionado) que leerá la extensión de Chrome para rellenar Séneca
+    // Formato estable (versionado) que leerá la extensión de Chrome para rellenar Séneca.
+    // Evaluación (campos opcionales, siguen siendo version 1; los lectores antiguos los ignoran):
+    //   objetivo.valoracion = { "1T": "EP", "2T": "C" }            → solo los trimestres con valor
+    //   objetivo.evaluacion = [{ "indicador": texto (igual que en «indicadores»),
+    //                            "1T": "", "2T": "", "3T": "", "observaciones": "" }]  → solo indicadores con algún dato
+    //   raíz: "soloEvaluacion": true, "trimestre": "2T" → lo copia la extensión desde una valoración de Séneca;
+    //         al importarlo en una ficha solo se aplican las valoraciones (el programa no se toca)
+    function senecaValoracion(o) {
+      var v = {};
+      TRIMESTRES.forEach(function(t) { if (o['eval' + t]) v[t] = o['eval' + t]; });
+      return v;
+    }
     function buildSenecaExport() {
       syncDomFieldsToState();
       var plain = function(html) { return richToPlain(html).replace(/\n{3,}/g, '\n\n').trim(); };
@@ -7285,13 +7387,20 @@
             programa: a.programa || '',
             organizacion: copyOrg(a.org),
             objetivos: a.objectives.filter(function(o) { return String(o.title || '').trim(); }).map(function(o) {
-              return {
+              var obj = {
                 objetivo: String(o.title).trim(),
                 indicadores: o.indicators.map(function(x) { return String(x.text || '').trim(); }).filter(Boolean),
                 contenidos: (o.contents || []).map(function(c) { return plain(c.text); }).filter(Boolean),
                 actividades: plain(o.activities || '').split('\n').map(function(t) { return t.trim(); }).filter(Boolean),
                 competencias: (o.competencias || []).slice()
               };
+              var val = senecaValoracion(o);
+              if (Object.keys(val).length) obj.valoracion = val;
+              var ev = o.indicators.filter(function(x) { return String(x.text || '').trim(); }).map(function(x) {
+                return { indicador: String(x.text).trim(), '1T': x.eval1T || '', '2T': x.eval2T || '', '3T': x.eval3T || '', observaciones: String(x.observaciones || '').trim() };
+              }).filter(function(e) { return e['1T'] || e['2T'] || e['3T'] || e.observaciones; });
+              if (ev.length) obj.evaluacion = ev;
+              return obj;
             })
           };
         })

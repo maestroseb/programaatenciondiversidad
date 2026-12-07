@@ -101,7 +101,9 @@ function pintarResumen() {
   }
   const nObj = datos.ambitos.reduce((n, a) => n + a.objetivos.length, 0);
   r.className = '';
-  r.textContent = `${datos.alumno || 'Alumno/a'}${datos.curso ? ' · ' + datos.curso : ''} — ${datos.ambitos.length} ámbitos, ${nObj} objetivos`;
+  const conEval = ['1T', '2T', '3T'].filter((t) => datos.ambitos.some((a) => a.objetivos.some((o) => (o.valoracion && o.valoracion[t]) || (o.evaluacion || []).some((e) => e[t]))));
+  r.textContent = `${datos.alumno || 'Alumno/a'}${datos.curso ? ' · ' + datos.curso : ''} — ${datos.ambitos.length} ámbitos, ${nObj} objetivos`
+    + (conEval.length ? ` · evaluación ${conEval.join(', ')}` : '') + (datos.soloEvaluacion ? ' (solo evaluación)' : '');
 }
 
 $('pegar').addEventListener('click', async () => {
@@ -163,6 +165,47 @@ function leerPantalla() {
     });
     return out;
   };
+  // Evaluación: detalle de una valoración (Editar o + nuevo). Cada objetivo es un desplegable C_VALOBJ_k
+  // dentro de la sección de su área; sus indicadores van en la tabla TD_ELEMENTOS_k con nombres que se
+  // repiten en cada tabla (D_ELECUROBJ_n, T_OBSERVAC_n, C_VALORACION_n), así que se buscan dentro de ella.
+  if (g('C_TIPOVAL') && g('F_VALORACION')) {
+    const limpio = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+    const objetivos = [...document.querySelectorAll('select[name^="C_VALOBJ_"]')].map((s) => {
+      const k = s.name.slice('C_VALOBJ_'.length);
+      const fila = s.closest('.fila-SNC, .row');
+      const span = fila && fila.querySelector('span.texto-SNC');
+      const seccion = s.closest('.contenedor-SNC');
+      const h6 = seccion && seccion.querySelector(':scope > h6');
+      const area = h6 ? limpio([...h6.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ')) : '';
+      const tabla = document.getElementById('_DHTML_TABLA_DINAMICA_TD_ELEMENTOS_' + k);
+      const indicadores = tabla ? [...tabla.querySelectorAll('tr')].map((tr) => {
+        const d = tr.querySelector('textarea[name^="D_ELECUROBJ_"]');
+        const o = tr.querySelector('textarea[name^="T_OBSERVAC_"]');
+        const v = tr.querySelector('select[name^="C_VALORACION_"]');
+        if (!d || !v) return null;
+        return { n: v.name.slice('C_VALORACION_'.length), texto: limpio(d.value || d.textContent), observaciones: o ? o.value : '', valor: v.value };
+      }).filter(Boolean) : [];
+      return { k, area, objetivo: limpio(span ? span.textContent : ''), valor: s.value, indicadores };
+    });
+    const tipo = g('C_TIPOVAL');
+    return { pantalla: 'valoracion', tipo: tipo.value, tipoBloqueado: !!tipo.disabled, fecha: g('F_VALORACION').value, objetivos };
+  }
+  // Evaluación: lista de valoraciones (Fecha · Tipo · Estado), con botón + nuevo
+  const titulos = [...document.querySelectorAll('h1')].map((h) => h.textContent);
+  const hayNuevo = [...document.querySelectorAll('a[href]')].some((x) => x.getAttribute('href').includes('cuerpo.nuevo()'));
+  if (hayNuevo && titulos.some((t) => /VALORACI[OÓ]N CONTINUA\s*\/\s*FINAL/i.test(t) && !/DETALLE/i.test(t))) {
+    const vistas = new Set();
+    const filas = [];
+    document.querySelectorAll('td[onclick*="showOpciones("]').forEach((td) => {
+      const m = td.getAttribute('onclick').match(/showOpciones\((\d+)\)/);
+      const tr = td.closest('tr');
+      if (!m || !tr || vistas.has(m[1])) return;
+      vistas.add(m[1]);
+      const celdas = [...tr.querySelectorAll('td')].map((c) => c.innerText.replace(/\s+/g, ' ').trim());
+      filas.push({ fila: m[1], fecha: celdas[0] || '', tipo: celdas[1] || '', estado: celdas[2] || '' });
+    });
+    return { pantalla: 'valoraciones', filas };
+  }
   if (g('N_OBJ') && g('D_TITULO')) {
     return {
       pantalla: 'area',
@@ -346,6 +389,40 @@ async function accionEnPagina(op) {
     }
     return { ok: true };
   }
+  if (op.tipo === 'valoracion') {
+    // Cabecera (solo en una valoración nueva): tipo y fecha
+    if (op.cabecera) {
+      const t = g('C_TIPOVAL');
+      if (op.cabecera.tipo && !t.disabled && t.value !== op.cabecera.tipo) fijar(t, op.cabecera.tipo);
+      const f = g('F_VALORACION');
+      if (op.cabecera.fecha && !f.disabled && f.value !== op.cabecera.fecha) fijar(f, op.cabecera.fecha);
+      if (op.cabecera.tipo && t.value !== op.cabecera.tipo) return { error: 'No se ha podido elegir el tipo de valoración' };
+    }
+    let primero = null;
+    const marca = (e) => { e.style.background = '#fff4d6'; primero = primero || e; };
+    for (const [k, v] of Object.entries(op.objetivos || {})) {
+      const s = g('C_VALOBJ_' + k);
+      if (!s) return { error: 'No encuentro la valoración del objetivo ' + k };
+      fijar(s, v);
+      if (s.value !== v) return { error: 'Séneca no admite «' + v + '» en el objetivo ' + k };
+      marca(s);
+    }
+    for (const x of op.indicadores || []) {
+      // Los nombres se repiten en cada tabla: se busca dentro de la del objetivo
+      const tabla = document.getElementById('_DHTML_TABLA_DINAMICA_TD_ELEMENTOS_' + x.k);
+      const s = tabla && tabla.querySelector(`select[name="C_VALORACION_${x.n}"]`);
+      const o = tabla && tabla.querySelector(`textarea[name="T_OBSERVAC_${x.n}"]`);
+      if (!s) return { error: 'No encuentro el indicador ' + x.n + ' del objetivo ' + x.k };
+      if (x.valor) {
+        fijar(s, x.valor);
+        if (s.value !== x.valor) return { error: 'Séneca no admite «' + x.valor + '» en el indicador ' + x.n + ' del objetivo ' + x.k };
+        marca(s);
+      }
+      if (x.observaciones != null && o) { fijar(o, x.observaciones); marca(o); }
+    }
+    if (primero && !op.pulsar) resaltar(primero);
+    return { ok: true };
+  }
   if (op.tipo === 'objetivo') {
     const s = g('X_OBJPROESP');
     if (!s) return { error: 'No encuentro el selector de objetivo' };
@@ -388,7 +465,7 @@ async function leerAhora(tabId) {
     try {
       const res = await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, func: leerPantalla });
       // Si varios marcos responden, gana la pantalla más concreta
-      const prioridad = { mapa: 4, area: 3, datos: 2, apartados: 1 };
+      const prioridad = { valoracion: 4, mapa: 4, area: 3, datos: 2, apartados: 1, valoraciones: 1 };
       const r = res.filter((x) => x.result).sort((a, b) => (prioridad[b.result.pantalla] || 0) - (prioridad[a.result.pantalla] || 0))[0];
       if (r) { info = r.result; frameId = r.frameId; }
     } catch { /* pestaña sin permiso o recargándose */ }
@@ -558,6 +635,7 @@ async function asegurarObjetivo(op) {
 // Recorre todos los objetivos del desplegable del mapa de relaciones: corrige los textos cambiados,
 // aplica lo que falta y, si se pide, borra lo que sobra (vaciando antes los objetivos que no están en la app)
 async function hacerMapa(avance, borrar) {
+  sinProgramaCompleto();
   let info = (await leerAhora(lectura.tabId)).info;
   const todos = info.opcionesObjetivo.map((op) => ({ op, app: objetivoDeApp(op.texto) }));
   const lista = borrar ? todos : todos.filter((x) => x.app);
@@ -625,8 +703,14 @@ function camposArea(amb, info) {
   return valores;
 }
 
+// Lo copiado de una valoración de Séneca no trae contenidos ni actividades: no sirve para rellenar el programa
+function sinProgramaCompleto() {
+  if (datos && datos.soloEvaluacion) throw new Error('Los datos pegados solo traen una evaluación. Para el programa, copia la ficha en la app con «Copiar para Séneca».');
+}
+
 function autoPrograma() {
   automatico(async (avance) => {
+    sinProgramaCompleto();
     const hechos = new Set();
     const resumen = [];
     for (let vuelta = 0; vuelta < 40; vuelta++) {
@@ -828,6 +912,287 @@ function controlesPrograma(p) {
   p.append(casilla('Borrar en Séneca lo que no está en la app (objetivos, indicadores, contenidos, actividades y competencias)', borrarSobrantes, (v) => { borrarSobrantes = v; }));
 }
 
+// ─── Evaluación: valoraciones por trimestre ───
+// La 1.ª valoración de la lista (por fecha) es el 1T, la 2.ª el 2T y la 3.ª el 3T. 1T y 2T son «Contínua» y 3T «Final».
+const TRIMESTRES = ['1T', '2T', '3T'];
+const TIPO_TRIM = { '1T': 'C', '2T': 'C', '3T': 'F' };
+const NOMBRE_TIPO = { C: 'Contínua', F: 'Final' };
+
+// Trimestre del calendario escolar: sep–dic 1T, ene–mar 2T, abr–ago 3T
+function trimestreCalendario(fecha = new Date()) {
+  const m = fecha.getMonth();
+  return m >= 8 ? '1T' : m <= 2 ? '2T' : '3T';
+}
+let trimEval = trimestreCalendario();
+
+const dosCifras = (n) => String(n).padStart(2, '0');
+const fechaSeneca = (d) => `${dosCifras(d.getDate())}/${dosCifras(d.getMonth() + 1)}/${d.getFullYear()}`;
+function leerFecha(s) {
+  const m = String(s || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null;
+}
+
+// Valoraciones de la lista ordenadas por fecha (a igual fecha, en el orden de la tabla) con su trimestre
+function valoracionesOrdenadas(filas) {
+  return filas.map((f, i) => ({ ...f, i, t: (leerFecha(f.fecha) || new Date(0)).getTime() }))
+    .sort((a, b) => a.t - b.t || a.i - b.i)
+    .map((f, i) => ({ ...f, trimestre: TRIMESTRES[i] || '' }));
+}
+
+// Qué hará «Volcar» en el trimestre T: editar la que hay, crear una nueva o parar
+function planLista(filas, T) {
+  const ord = valoracionesOrdenadas(filas);
+  const n = TRIMESTRES.indexOf(T) + 1;
+  if (ord.length >= n) return { accion: 'editar', fila: ord[n - 1], ord };
+  if (ord.length === n - 1) {
+    // La fecha nueva es la de hoy; si la última es de hoy o posterior, el día siguiente a esa (para no cambiar el orden)
+    let d = new Date();
+    d.setHours(0, 0, 0, 0);
+    const ult = ord.length ? leerFecha(ord[ord.length - 1].fecha) : null;
+    if (ult && ult >= d) { d = new Date(ult); d.setDate(d.getDate() + 1); }
+    return { accion: 'crear', tipo: TIPO_TRIM[T], fecha: fechaSeneca(d), ord, fechaCambiada: !!ult && fechaSeneca(d) !== fechaSeneca(new Date()) };
+  }
+  return { accion: 'falta', ord, falta: TRIMESTRES[ord.length] };
+}
+
+// ¿Traen los datos de la app valoraciones de ese trimestre?
+function hayEvaluacion(T) {
+  return !!datos && datos.ambitos.some((a) => a.objetivos.some((o) => (o.valoracion && o.valoracion[T]) || (o.evaluacion || []).some((e) => e[T])));
+}
+
+// Empareja la valoración de Séneca con los datos de la app y calcula qué hay que escribir para el trimestre T
+function planValoracion(info, T) {
+  const appObjs = [];
+  datos.ambitos.forEach((a) => a.objetivos.forEach((o) => appObjs.push({ ambito: a.ambito, obj: o, usado: false, indUsados: new Set() })));
+  const objetivos = {};
+  const indicadores = [];
+  const res = { objetivos, indicadores, nObj: 0, nInd: 0, cambios: 0, filas: [], noEnSeneca: [], noEnApp: [] };
+  const valorDe = (o, texto) => (o.evaluacion || []).find((e) => norm(e.indicador) === norm(texto));
+  info.objetivos.forEach((s) => {
+    const texto = sinNumero(s.objetivo);
+    const cand = (x) => !x.usado && iguales(x.obj.objetivo, texto);
+    const app = appObjs.find((x) => cand(x) && norm(x.ambito) === norm(s.area)) || appObjs.find(cand);
+    if (!app) {
+      res.noEnApp.push(`Objetivo «${texto.slice(0, 60)}»`);
+      return;
+    }
+    app.usado = true;
+    const v = app.obj.valoracion && app.obj.valoracion[T];
+    if (v) {
+      res.nObj++;
+      if (v !== s.valor) { objetivos[s.k] = v; res.cambios++; }
+      res.filas.push({ estado: v !== s.valor ? 'falta' : 'ok', texto: `${texto.slice(0, 80)}: ${v !== s.valor ? (s.valor || '—') + ' → ' : ''}${v}` });
+    }
+    s.indicadores.forEach((si) => {
+      // Primero en el mismo objetivo; si no, en cualquier otro de la app
+      let dueño = app;
+      let t = (app.obj.indicadores || []).find((x) => !app.indUsados.has(x) && iguales(x, sinNumero(si.texto)));
+      if (!t) {
+        for (const otro of appObjs) {
+          t = (otro.obj.indicadores || []).find((x) => !otro.indUsados.has(x) && iguales(x, sinNumero(si.texto)));
+          if (t) { dueño = otro; break; }
+        }
+      }
+      if (!t) { res.noEnApp.push(`Indicador «${sinNumero(si.texto).slice(0, 60)}»`); return; }
+      dueño.indUsados.add(t);
+      const e = valorDe(dueño.obj, t);
+      const val = e && e[T];
+      if (!val) return; // sin valoración en la app para T: no se toca
+      res.nInd++;
+      const obs = String(e.observaciones || '').trim();
+      const cambia = val !== si.valor;
+      const cambiaObs = !!obs && norm(obs) !== norm(si.observaciones);
+      if (cambia || cambiaObs) {
+        indicadores.push({ k: s.k, n: si.n, valor: cambia ? val : '', observaciones: cambiaObs ? obs : null });
+        res.cambios++;
+      }
+      res.filas.push({ estado: cambia || cambiaObs ? 'falta' : 'ok', texto: `  · ${t.slice(0, 70)}: ${cambia ? (si.valor || '—') + ' → ' : ''}${val}${cambiaObs ? ' (+ observaciones)' : ''}` });
+    });
+  });
+  appObjs.forEach((x) => {
+    if (!x.usado) { res.noEnSeneca.push(`Objetivo «${x.obj.objetivo.slice(0, 60)}»`); return; }
+    (x.obj.indicadores || []).forEach((t) => { if (!x.indUsados.has(t) && !appObjs.some((y) => y.indUsados.has(t))) res.noEnSeneca.push(`Indicador «${t.slice(0, 60)}»`); });
+  });
+  return res;
+}
+
+const resumirLista = (l) => l.slice(0, 6).join('; ') + (l.length > 6 ? `; y ${l.length - 6} más` : '');
+
+function informeValoracion(plan) {
+  let msg = `${plan.nObj} objetivo(s) y ${plan.nInd} indicador(es) rellenados (${plan.cambios} cambio(s)).`;
+  if (plan.noEnSeneca.length) msg += ` De la app no están en Séneca (${plan.noEnSeneca.length}): ${resumirLista(plan.noEnSeneca)}.`;
+  if (plan.noEnApp.length) msg += ` De Séneca no están en la app (${plan.noEnApp.length}): ${resumirLista(plan.noEnApp)}.`;
+  return msg;
+}
+
+// Rellena la valoración abierta con el trimestre T, pulsa Aceptar y espera a volver a la lista
+async function rellenarYAceptar(T, avance, cabecera, minimo) {
+  let info = (await leerAhora(lectura.tabId)).info;
+  if (cabecera) {
+    avance(`${T}: tipo ${NOMBRE_TIPO[cabecera.tipo]} y fecha ${cabecera.fecha}…`);
+    await accionAuto({ tipo: 'valoracion', cabecera });
+    info = await esperar((i) => i.pantalla === 'valoracion' && i.tipo === cabecera.tipo && i.objetivos.length > 0, 'los objetivos de la valoración nueva');
+  }
+  if (!info.objetivos.length) throw new Error('La valoración no muestra objetivos.');
+  const plan = planValoracion(info, T);
+  if (plan.cambios) {
+    avance(`${T}: rellenando ${plan.nObj} objetivo(s) y ${plan.nInd} indicador(es)…`);
+    await accionAuto({ tipo: 'valoracion', objetivos: plan.objetivos, indicadores: plan.indicadores, pulsar: true });
+    await dormir(300);
+    // Comprueba que Séneca se ha quedado con todo antes de guardar
+    const ahora = (await leerAhora(lectura.tabId)).info;
+    if (!ahora || ahora.pantalla !== 'valoracion' || planValoracion(ahora, T).cambios) throw new Error('Séneca no ha aceptado todos los valores escritos.');
+  }
+  avance(`${T}: aceptando…`);
+  await accionAuto({ tipo: 'boton', funcion: 'aceptar' });
+  const enLista = (i) => i.pantalla === 'valoraciones' && i.filas.length >= minimo;
+  try {
+    await esperar(enLista, 'volver a la lista de valoraciones', 10000);
+  } catch (e) {
+    if (e.message === 'Detenido') throw e;
+    // Si Séneca guarda y se queda en el detalle, se vuelve a la lista
+    const { info: i } = await leerAhora(lectura.tabId);
+    if (!i || i.pantalla !== 'valoracion') throw e;
+    await accionAuto({ tipo: 'boton', funcion: 'volver' });
+    await esperar(enLista, 'ver la valoración guardada en la lista');
+  }
+  return plan;
+}
+
+function autoVolcarEvaluacion(T) {
+  automatico(async (avance) => {
+    let info = (await leerAhora(lectura.tabId)).info;
+    let cabecera = null;
+    let minimo = 1;
+    let como = '';
+    if (info && info.pantalla === 'valoraciones') {
+      const plan = planLista(info.filas, T);
+      if (plan.accion === 'falta') throw new Error(`Falta la valoración del ${plan.falta} en Séneca: vuelca antes ese trimestre (no se crea la del ${T} para no desordenarlas).`);
+      minimo = TRIMESTRES.indexOf(T) + 1;
+      if (plan.accion === 'editar') {
+        avance(`${T}: abriendo la valoración del ${plan.fila.fecha}…`);
+        await abrirDesdeMenu(`showOpciones(${plan.fila.fila})`, 'Editar', 'valoracion', 'abrir la valoración con Editar');
+        como = `editada la del ${plan.fila.fecha}`;
+      } else {
+        avance(`${T}: creando una valoración nueva…`);
+        await accionAuto({ tipo: 'boton', funcion: 'nuevo' });
+        await esperar((i) => i.pantalla === 'valoracion', 'abrir una valoración nueva');
+        cabecera = { tipo: plan.tipo, fecha: plan.fecha };
+        como = `nueva, ${NOMBRE_TIPO[plan.tipo]} con fecha ${plan.fecha}` + (plan.fechaCambiada ? ' (la anterior es de hoy o posterior, y la nueva tiene que ir detrás)' : '');
+      }
+    } else if (info && info.pantalla === 'valoracion') {
+      // Desde el detalle abierto: si es nueva, se elige el tipo del trimestre y se deja la fecha que traiga
+      if (!info.tipoBloqueado && (!info.tipo || info.tipo === '-1')) {
+        cabecera = { tipo: TIPO_TRIM[T], fecha: info.fecha || fechaSeneca(new Date()) };
+        como = `nueva, ${NOMBRE_TIPO[cabecera.tipo]}`;
+      } else como = 'la abierta';
+    } else throw new Error('Empieza desde la lista de valoraciones o desde una valoración abierta.');
+    const plan = await rellenarYAceptar(T, avance, cabecera, minimo);
+    ultimoEstado = { msg: `✓ Evaluación del ${T} guardada en Séneca (${como}): ` + informeValoracion(plan) };
+  });
+}
+
+// Copiar de Séneca la valoración del trimestre T: Editar → leer → Volver (sin guardar)
+function autoCopiarEvaluacion(T) {
+  automatico(async (avance) => {
+    const info = (await leerAhora(lectura.tabId)).info;
+    if (!info || info.pantalla !== 'valoraciones') throw new Error('Empieza desde la lista de valoraciones.');
+    const ord = valoracionesOrdenadas(info.filas);
+    const fila = ord[TRIMESTRES.indexOf(T)];
+    if (!fila) throw new Error(`En Séneca no hay valoración del ${T} (hay ${ord.length}).`);
+    avance(`${T}: abriendo la valoración del ${fila.fecha}…`);
+    const val = await abrirDesdeMenu(`showOpciones(${fila.fila})`, 'Editar', 'valoracion', 'abrir la valoración con Editar');
+    await dormir(300);
+    const leida = (await leerAhora(lectura.tabId)).info || val;
+    avance(`${T}: volviendo sin guardar…`);
+    await accionAuto({ tipo: 'boton', funcion: 'volver' });
+    await esperar((i) => i.pantalla === 'valoraciones', 'volver a la lista de valoraciones');
+    const ambitos = [];
+    leida.objetivos.forEach((o) => {
+      let amb = ambitos.find((a) => norm(a.ambito) === norm(o.area));
+      if (!amb) { amb = { ambito: o.area, programa: '', organizacion: { organizacion: '', recursos: '' }, objetivos: [] }; ambitos.push(amb); }
+      const obj = {
+        objetivo: sinNumero(o.objetivo),
+        indicadores: o.indicadores.map((x) => sinNumero(x.texto)).filter(Boolean),
+        contenidos: [], actividades: [], competencias: [],
+      };
+      if (o.valor) obj.valoracion = { [T]: o.valor };
+      const ev = o.indicadores.filter((x) => sinNumero(x.texto)).map((x) => ({ indicador: sinNumero(x.texto), [T]: x.valor || '', observaciones: String(x.observaciones || '').trim() }))
+        .filter((e) => e[T] || e.observaciones);
+      if (ev.length) obj.evaluacion = ev;
+      amb.objetivos.push(obj);
+    });
+    exportado = { formato: 'pae-seneca', version: 1, soloEvaluacion: true, trimestre: T, alumno: '', curso: '', unidad: '', fechaElaboracion: '', fechaFinVigencia: '', ambitos };
+    chrome.storage.local.set({ exportado });
+    const nInd = leida.objetivos.reduce((n, o) => n + o.indicadores.length, 0);
+    const resumen = `evaluación del ${T} (${fila.fecha}): ${leida.objetivos.length} objetivo(s), ${nInd} indicador(es)`;
+    copiaPendiente = !(await copiarTexto(JSON.stringify(exportado, null, 2)));
+    ultimoEstado = !copiaPendiente
+      ? { msg: `✓ Copiada la ${resumen}. En la app, abre la ficha → «Importar en esta ficha» y pégala: solo cambian las valoraciones.` }
+      : { msg: `Leída la ${resumen}, pero el navegador no ha dejado copiarla sola: pulsa «Copiar al portapapeles».`, error: true };
+  });
+}
+
+function selectorTrimestre(p) {
+  p.append(el('div', 'nota', 'Trimestre:'), selector(TRIMESTRES.map((t) => [t, t + (t === trimestreCalendario() ? ' (el actual)' : '')]), trimEval, (v) => { trimEval = v; ultimaFirma = ''; leer(); }));
+}
+
+function pintarValoraciones(p, info) {
+  $('tituloPantalla').textContent = 'Evaluación: valoraciones';
+  selectorTrimestre(p);
+  const T = trimEval;
+  const ord = valoracionesOrdenadas(info.filas);
+  p.append(el('h2', '', 'En Séneca'));
+  const ul = el('ul');
+  if (!ord.length) ul.append(el('li', '', 'No hay valoraciones todavía.'));
+  ord.forEach((f) => {
+    const li = el('li', f.trimestre ? (f.trimestre === T ? 'falta' : 'ok') : 'sobra');
+    li.append(el('span', 'etq', f.trimestre || 'Sobra'), document.createTextNode(`${f.fecha} · ${f.tipo} · ${f.estado}`));
+    ul.append(li);
+  });
+  p.append(ul, el('p', 'nota', 'Por fecha: la 1.ª es el 1T, la 2.ª el 2T y la 3.ª el 3T.'));
+  if (ord.length > 3) p.append(el('p', 'nota', '⚠ Hay más de tres valoraciones: las que sobran no se tocan.'));
+
+  const plan = planLista(info.filas, T);
+  p.append(el('h2', '', `Volcar el ${T}`));
+  if (!datos) p.append(el('p', 'muted', 'Para volcar la evaluación, pega primero los datos de la app.'));
+  else if (plan.accion === 'falta') p.append(el('p', 'nota', `⚠ Falta la valoración del ${plan.falta}: vuelca antes ese trimestre.`));
+  else {
+    p.append(el('p', 'nota', plan.accion === 'editar'
+      ? `Abrirá la del ${plan.fila.fecha} con «Editar», escribirá las valoraciones de la app y pulsará Aceptar.`
+      : `Creará una nueva (+) «${NOMBRE_TIPO[plan.tipo]}» con fecha ${plan.fecha}, escribirá las valoraciones de la app y pulsará Aceptar.`));
+    if (!hayEvaluacion(T)) p.append(el('p', 'nota', `⚠ Los datos pegados no traen valoraciones del ${T}. En la app, evalúa ese trimestre y vuelve a «Copiar para Séneca».`));
+    p.append(boton(`▶ Volcar evaluación del ${T}`, () => autoVolcarEvaluacion(T)));
+  }
+  p.append(el('h2', '', 'Copiar de Séneca'));
+  if (ord.length > TRIMESTRES.indexOf(T)) {
+    p.append(boton(`⬇ Copiar evaluación del ${T} de Séneca`, () => autoCopiarEvaluacion(T), true),
+      el('p', 'nota', 'La abre con «Editar», la lee y vuelve sin guardar. Pégala en la app con «Importar en esta ficha».'));
+  } else p.append(el('p', 'nota', `No hay valoración del ${T} en Séneca para copiar.`));
+  pintarExportado(p);
+}
+
+function pintarValoracion(p, info) {
+  $('tituloPantalla').textContent = 'Evaluación: detalle';
+  const nueva = !info.tipoBloqueado && (!info.tipo || info.tipo === '-1');
+  if (info.tipo === 'F' && trimEval !== '3T' && !nueva) trimEval = '3T';
+  selectorTrimestre(p);
+  const T = trimEval;
+  p.append(el('p', 'nota', nueva ? `Valoración nueva: se elegirá el tipo «${NOMBRE_TIPO[TIPO_TRIM[T]]}».` : `Valoración ${info.tipo === 'F' ? 'final' : 'continua'} del ${info.fecha}.`));
+  if (!datos) { p.append(el('p', 'muted', 'Para rellenarla, pega primero los datos de la app.')); return; }
+  const plan = planValoracion(info, T);
+  p.append(el('h2', '', `Valoraciones del ${T} en la app`));
+  const ul = el('ul');
+  if (!plan.filas.length) ul.append(el('li', '', `La app no tiene valoraciones del ${T} para estos objetivos.`));
+  plan.filas.forEach((f) => { const li = el('li', f.estado); li.append(el('span', 'etq', ETIQUETA_EVAL[f.estado]), document.createTextNode(f.texto)); ul.append(li); });
+  p.append(ul);
+  if (plan.noEnSeneca.length) p.append(el('p', 'nota', `De la app no están en Séneca: ${resumirLista(plan.noEnSeneca)}.`));
+  if (plan.noEnApp.length) p.append(el('p', 'nota', `De Séneca no están en la app (no se tocan): ${resumirLista(plan.noEnApp)}.`));
+  p.append(boton(`▶ Rellenar con el ${T} y pulsar Aceptar`, () => autoVolcarEvaluacion(T)));
+  p.append(el('p', 'nota', 'Nunca pulsa «Finalizar» ni «Borrar valoración».'));
+}
+const ETIQUETA_EVAL = { ok: '✓ Igual', falta: '✎ Se escribe' };
+
 function boton(texto, onClick, sec) {
   const b = el('button', sec ? 'sec' : '', texto);
   b.addEventListener('click', onClick);
@@ -842,11 +1207,16 @@ function pintar() {
   if (!lectura) {
     $('tituloPantalla').textContent = 'Pantalla de Séneca';
     p.className = 'muted';
-    p.textContent = 'Abre en Séneca una de estas pantallas del programa específico: Datos del PE, Propuesta de área (Detalle) o Mapa de relaciones.';
+    p.textContent = 'Abre en Séneca una de estas pantallas del programa específico: Datos del PE, Propuesta de área (Detalle), Mapa de relaciones o la Valoración continua/final (evaluación).';
     return;
   }
   const info = lectura.info;
   if (ultimoEstado && ultimoEstado.pantalla && ultimoEstado.pantalla !== info.pantalla) ultimoEstado = null;
+  if (info.pantalla === 'valoraciones' || info.pantalla === 'valoracion') {
+    if (info.pantalla === 'valoraciones') pintarValoraciones(p, info); else pintarValoracion(p, info);
+    if (ultimoEstado) { ultimoEstado.pantalla = info.pantalla; estado(ultimoEstado.msg, ultimoEstado.error); }
+    return;
+  }
   if (!datos) {
     if (info.pantalla === 'apartados') {
       $('tituloPantalla').textContent = 'Apartados del documento';

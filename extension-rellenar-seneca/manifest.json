@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Rellenar programa específico en Séneca",
-  "version": "1.11",
-  "description": "Compara el programa específico de la app con el de Séneca y rellena lo que falta. Nunca guarda: revisas y pulsas Aplicar/Aceptar tú.",
+  "version": "1.12",
+  "description": "Compara el programa específico y la evaluación de la app con los de Séneca y rellena lo que falta. También copia de Séneca a la app.",
   "permissions": ["scripting", "storage", "sidePanel", "clipboardRead", "tabs"],
   "host_permissions": ["*://*.juntadeandalucia.es/*"],
   "background": { "service_worker": "background.js" },
