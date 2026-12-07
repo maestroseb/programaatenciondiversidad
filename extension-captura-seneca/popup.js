@@ -66,7 +66,8 @@ function capturarMarco(nombres) {
   const patrones = nombres.concat(partes).map((n) => new RegExp(escapar(n), 'gi'));
   const ocultar = (s) => {
     if (!s) return s;
-    let r = s;
+    // Los espacios duros (&nbsp; o U+00A0) se pasan a espacio normal para que los patrones los reconozcan
+    let r = s.replace(/&nbsp;|&#160;|&#xa0;| /gi, ' ');
     for (const p of patrones) r = r.replace(p, '[NOMBRE]');
     // Automático: «Apellidos, Nombre - NIE: 123» (alumnado) y «Apellidos, Nombre (Profesor…)» (usuario).
     r = r.replace(/[A-ZÁÉÍÓÚÑ][^<>",;:\n]{1,60}, [A-ZÁÉÍÓÚÑ][^<>",;:\n(]{1,40}?(?=\s*(?:-\s*NIE|\())/g, '[NOMBRE]');
