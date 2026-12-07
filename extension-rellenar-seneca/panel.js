@@ -228,7 +228,9 @@ function leerPantalla() {
     const filas = [];
     let nombre = '';
     tablaPE.querySelectorAll('tbody tr').forEach((tr) => {
-      const tdNombre = [...tr.cells].find((td) => !td.hasAttribute('onclick') && (td.classList.contains('filaAgrupada') || td.classList.contains('snc-col-0')));
+      // Columna «Nombre»: con varios PE es una celda agrupada (rowspan, sin onclick); con un solo PE
+      // la celda es normal y también lleva onclick, así que no se descarta por eso.
+      const tdNombre = [...tr.cells].find((td) => td.classList.contains('filaAgrupada') || td.classList.contains('snc-col-0'));
       // El NIE no sale de la página
       if (tdNombre) nombre = limpio(tdNombre.textContent).replace(/\s*-?\s*NIE\s*:.*$/i, '').trim();
       const td = tr.querySelector('td[onclick*="showOpciones("]');

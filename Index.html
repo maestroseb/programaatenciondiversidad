@@ -550,9 +550,6 @@
     .area-org-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .btn-org-copy { border: none; background: none; color: var(--c-accent); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px; }
     .btn-org-copy .icon svg { width: 13px; height: 13px; }
-    .comp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .comp-chip { border: 1px solid var(--gris-200); background: var(--gris-0, #fff); color: var(--gris-600); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; }
-    .comp-chip.is-on { background: var(--chip-bg); border-color: var(--chip-border); color: var(--chip-text); font-weight: 600; }
     .type-org { background: #e2e8f0; }
     .print-pe-box { display: grid; grid-template-columns: 1fr; gap: 12px; font-size: 11px; margin: 0 0 14px; padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; }
     .imp-sub { color: var(--gris-500); margin: 0 0 14px; font-size: var(--fs-md); }
@@ -1697,18 +1694,8 @@
     .obs-lectura svg { width: 14px; height: 14px; flex-shrink: 0; margin-top: 2px; color: var(--gris-500); }
     .obs-lectura b { font-weight: 800; color: var(--gris-700); }
 
-    /* Cabecera del objetivo en Editar: «1T EP 3/4» por trimestre, o «Sin evaluar todavía» */
+    /* Cabecera del objetivo en Editar: «Sin evaluar todavía» (la píldora única está en la fase 2) */
     .obj-eval-row--editar { gap: 6px; }
-    .obj-trim-pill {
-      position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px 0 8px; cursor: pointer;
-      background: var(--gris-0); border: 1px solid var(--gris-200); border-radius: var(--radio-pill);
-      font-family: inherit; font-size: var(--fs-sm); font-weight: 800; color: var(--gris-600); letter-spacing: .04em;
-      transition: background var(--trans-fast), border-color var(--trans-fast);
-    }
-    .obj-trim-pill .eval-guion { min-width: 14px; }
-    .obj-trim-count { font-weight: 700; color: var(--gris-500); letter-spacing: 0; font-variant-numeric: tabular-nums; }
-    .obj-trim-pill:hover { border-color: var(--verde-acento); background: var(--verde-tint); }
-    .obj-trim-pill:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
     .obj-sin-evaluar {
       display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 8px; margin-left: -8px;
       border: 0; background: none; border-radius: 6px; cursor: pointer;
@@ -1745,8 +1732,6 @@
       .btn-ind-mas:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
       .dynamic-list.has-one .btn-ind-mas { display: none; }
       .obj-eval-row.obj-eval-row--editar { flex-direction: row; flex-wrap: nowrap; }
-      .obj-trim-pill { min-height: 44px; flex: 1; justify-content: center; padding: 0 8px; }
-      .obj-trim-pill::after { display: none; }
       .obj-sin-evaluar { min-height: 44px; }
     }
 
@@ -2063,11 +2048,10 @@
       .ind-acciones, .eval-cols-head .ind-acciones { width: 44px; }
       .content-main .list-textarea { min-height: 44px; }
       .content-main .richtext-editor-inline { min-height: 44px; }
-      .btn-add-item, .obj-body .btn-add-item, .btn-org-copy, .comp-chip, .area-check { min-height: 44px; }
+      .btn-add-item, .obj-body .btn-add-item, .btn-org-copy, .area-check { min-height: 44px; }
       .btn-link-fin { display: inline-flex; align-items: center; min-height: 44px; margin-top: 0; }
       /* La × del docente crece hasta 44 px sin agrandar la etiqueta (márgenes negativos) */
       .docente-chip-x { width: 44px; height: 44px; margin: -12px -12px -12px -6px; background: transparent; }
-      .comp-chip { padding: 4px 14px; font-size: var(--fs-md); }
       .richtext-toolbar button, .richtext-wrap-inline .richtext-toolbar button { min-width: 44px; min-height: 44px; }
       .richtext-wrap:focus-within .richtext-toolbar, .richtext-wrap-inline:focus-within .richtext-toolbar { max-height: 56px; }
       .obj-title-text[contenteditable="true"] { display: block; min-height: 44px; padding: 10px 8px; margin: -8px -8px; }
@@ -2097,6 +2081,162 @@
       .sin-cols .list-item:has(.eval-celdas) { flex-wrap: nowrap; }
       .sin-cols .list-item:has(.eval-celdas) .list-textarea { flex: 1 1 0; min-width: 0; }
       .sin-cols .ind-acciones { margin-left: 0; align-self: flex-start; }
+    }
+    /* ═══════════════════════════════════════════
+       FASE 2 DEL MODO EDITAR — paridad con Evaluar: leyenda NI/EP/C una sola vez, Intro encadena
+       indicadores, valoración del objetivo en un solo botón, barra de formato dentro del campo,
+       competencias elegidas con selector y progreso de redacción (objetivo, navegación y pie).
+    ═══════════════════════════════════════════ */
+    /* Leyenda única encima de los ámbitos */
+    .leyenda-editar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 14px; padding: 10px 16px;
+      background: var(--gris-0); border: 1px solid var(--gris-200); border-radius: var(--radio-lg); box-shadow: var(--sombra-xs);
+    }
+    .leyenda-editar[hidden] { display: none; }
+    .leyenda-editar-titulo { font-size: var(--fs-md); font-weight: 800; color: var(--gris-700); }
+    .leyenda-editar .section-legend { margin: 0; align-items: center; }
+
+    /* «Añadir indicador» con la pista de Intro al lado */
+    .add-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 8px; }
+    .obj-body .add-row .btn-add-item { margin-top: 0; }
+    .add-hint { font-size: var(--fs-base); color: var(--gris-600); }
+
+    /* Valoración del objetivo en un solo botón: «1T EP · 2T – · 3T – | Evaluar ›» */
+    .obj-eval-row--editar { align-items: center; gap: 8px 16px; margin-top: 8px; }
+    .obj-eval-row--editar.obj-eval-row--vacia { margin-top: 8px; }
+    .obj-redac { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-size: var(--fs-base); line-height: 1.4; }
+    .obj-redac-txt { font-weight: 800; color: var(--gris-700); font-variant-numeric: tabular-nums; }
+    .obj-redac .obj-bar { width: 72px; }
+    .obj-redac-faltan { font-weight: 600; color: var(--warn-text); }
+    .obj-redac-ok { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; color: var(--c-accent); }
+    .obj-redac-ok svg { width: 14px; height: 14px; }
+    .obj-redac + .obj-sin-evaluar { margin-left: 0; }
+    .obj-eval-pill {
+      display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 0 0 12px; cursor: pointer;
+      background: var(--gris-0); border: 1px solid var(--gris-300); border-radius: var(--radio-pill);
+      font-family: inherit; font-size: var(--fs-sm); font-weight: 800; letter-spacing: .04em; color: var(--gris-700);
+      transition: background var(--trans-fast), border-color var(--trans-fast);
+    }
+    .obj-eval-pill .eval-guion { min-width: 10px; }
+    .oep-sep { color: var(--gris-500); font-weight: 700; padding: 0 3px; }
+    .oep-ir {
+      display: inline-flex; align-items: center; gap: 2px; align-self: stretch; margin-left: 4px; padding: 0 10px 0 9px;
+      border-left: 1px solid var(--gris-200); color: var(--c-accent); letter-spacing: 0;
+    }
+    .oep-ir svg { width: 14px; height: 14px; }
+    .obj-eval-pill:hover { border-color: var(--verde-acento); background: var(--verde-tint); }
+    .obj-eval-pill:hover .oep-ir { text-decoration: underline; }
+    .obj-eval-pill:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+
+    /* Pie del objetivo en Editar */
+    .obj-edit-foot { display: flex; justify-content: flex-end; padding: 12px 0 14px; border-top: 1px solid var(--gris-200); }
+
+    /* Navegación lateral en Editar: objetivos completos por ámbito */
+    .nav-prog-redac { font-weight: 700; }
+
+    /* Texto enriquecido: la barra vive dentro del campo, después del texto; nunca lo desplaza */
+    .content-main .richtext-wrap-inline .richtext-toolbar,
+    .content-main .richtext-wrap-inline:focus-within .richtext-toolbar {
+      display: flex; align-items: center; gap: 2px; max-height: none; overflow: visible;
+      padding: 0 4px 4px; background: transparent; border: 0; transition: none;
+    }
+    .richtext-toolbar .rt-btn {
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      width: 36px; height: 36px; min-width: 36px; padding: 0; line-height: 1;
+      border: 1px solid transparent; border-radius: 8px; background: transparent;
+      color: var(--gris-600); font-family: inherit; font-size: var(--fs-lg); font-weight: 700;
+    }
+    .richtext-toolbar .rt-btn svg { width: 18px; height: 18px; }
+    .richtext-toolbar .rt-btn:hover { background: var(--gris-100); border-color: var(--gris-300); color: var(--gris-900); }
+    .richtext-toolbar .rt-btn[aria-pressed="true"] { background: var(--verde-tint); border-color: var(--verde-acento); color: var(--c-heading); }
+    .richtext-toolbar .rt-btn:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 1px; }
+    .rt-atajos { margin-left: auto; padding: 0 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--gris-600); white-space: nowrap; }
+    /* Actividades: tres líneas a la vista y franja inferior con separador */
+    .content-main .rt-bloque .richtext-editor-inline { min-height: 84px; }
+    .content-main .rt-bloque .richtext-toolbar,
+    .content-main .rt-bloque:focus-within .richtext-toolbar { border-top: 1px solid var(--gris-200); padding: 3px 4px; }
+    /* Contenidos: la barra a la derecha, dentro del campo (misma altura que una línea) */
+    .content-main .content-editor-wrap { flex-direction: row; align-items: flex-end; }
+    .content-main .content-editor-wrap .richtext-editor-inline { flex: 1 1 auto; min-width: 0; }
+    .content-main .content-editor-wrap .richtext-toolbar,
+    .content-main .content-editor-wrap:focus-within .richtext-toolbar { flex: none; padding: 3px 3px 3px 0; }
+
+    /* Competencias: solo las elegidas, con sigla; «Elegir competencias» abre el selector */
+    .comp-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .comp-sel-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .comp-sel {
+      display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 4px 0 12px;
+      border-radius: var(--radio-pill); background: var(--chip-bg); border: 1px solid var(--chip-border);
+      color: var(--chip-text); font-size: var(--fs-md); font-weight: 700;
+    }
+    .comp-sigla { font-size: var(--fs-xs); font-weight: 800; letter-spacing: .05em; }
+    .comp-quitar {
+      display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0;
+      border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer;
+    }
+    .comp-quitar svg { width: 14px; height: 14px; }
+    .comp-quitar:hover { background: color-mix(in srgb, var(--chip-text) 14%, transparent); }
+    .comp-quitar:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 1px; }
+    .obj-body .comp-chips .btn-comp-elegir { margin-top: 0; }
+
+    /* Selector de competencias (diálogo; hoja inferior en móvil) */
+    .modal-box-comp { max-width: 600px; padding: 0; overflow: hidden; display: flex; flex-direction: column; max-height: calc(100vh - 32px); }
+    .comp-dlg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 10px 12px 20px; border-bottom: 1px solid var(--gris-200); }
+    .comp-dlg-title { margin: 0; font-size: var(--fs-2xl); font-weight: 800; color: var(--c-heading); }
+    .comp-dlg-sub { margin: 2px 0 0; font-size: var(--fs-md); color: var(--gris-600); }
+    .comp-dlg-x {
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px;
+      border: 0; border-radius: var(--radio); background: transparent; color: var(--gris-700); cursor: pointer;
+    }
+    .comp-dlg-x svg { width: 18px; height: 18px; }
+    .comp-dlg-x:hover { background: var(--gris-100); }
+    .comp-dlg-list { overflow-y: auto; }
+    .comp-opt {
+      display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 20px; cursor: pointer;
+      border-bottom: 1px solid var(--gris-200); font-size: var(--fs-lg); line-height: 1.35; color: var(--gris-700);
+    }
+    .comp-opt:hover { background: var(--gris-50); }
+    .comp-opt input { width: 20px; height: 20px; margin: 0; flex-shrink: 0; accent-color: var(--verde-medio); cursor: pointer; }
+    .comp-opt input:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 3px; }
+    .comp-opt .comp-sigla { flex-shrink: 0; min-width: 48px; padding: 3px 6px; border-radius: 6px; text-align: center; background: var(--gris-100); color: var(--gris-700); }
+    .comp-opt.is-on .comp-sigla { background: var(--chip-bg); color: var(--chip-text); }
+    .comp-opt.is-on .comp-opt-nombre { font-weight: 700; color: var(--c-heading); }
+    .comp-dlg-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 12px 20px; background: var(--gris-50); }
+    .comp-dlg-cuenta { font-size: var(--fs-md); font-weight: 600; color: var(--gris-600); }
+
+    /* Evaluar: pie del objetivo en una fila (valoración + sugerida a la izquierda, «Siguiente…» a la derecha) */
+    .obj-eval-foot { gap: 8px; margin-top: 8px; padding-top: 10px; }
+    .obj-foot-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+    .obj-foot-row .obj-global { flex: 0 1 auto; gap: 8px 10px; }
+    .obj-foot-row .btn-foot-next { margin-left: auto; }
+    .obj-sugerencia .btn-sug { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; }
+
+    /* Táctil: 44 px */
+    @media (pointer: coarse), (max-width: 600px) {
+      .richtext-toolbar .rt-btn { width: 44px; height: 44px; }
+      .comp-sel { min-height: 44px; }
+      .comp-quitar { width: 44px; height: 44px; margin: -2px -4px -2px -10px; }
+      .obj-eval-pill { min-height: 44px; }
+      .obj-sugerencia .btn-sug { min-height: 44px; }
+      .add-hint { display: none; }
+    }
+    @media (max-width: 600px) {
+      .leyenda-editar { padding: 10px 12px; }
+      .add-row { flex-direction: column; align-items: stretch; }
+      .obj-eval-row.obj-eval-row--editar { flex-wrap: wrap; }
+      .obj-redac { width: 100%; }
+      .obj-eval-pill { padding-left: 10px; }
+      /* Contenidos: la barra pasa a una franja fija bajo el texto (siempre a la vista: nada se mueve al enfocar) */
+      .content-main .content-editor-wrap { flex-direction: column; align-items: stretch; }
+      .content-main .content-editor-wrap .richtext-toolbar,
+      .content-main .content-editor-wrap:focus-within .richtext-toolbar { padding: 0 4px; border-top: 1px solid var(--gris-200); }
+      .rt-atajos { display: none; }
+      .modal-overlay-comp { align-items: flex-end; padding: 0; }
+      .modal-box-comp { max-width: none; max-height: 90vh; border-radius: var(--radio-lg) var(--radio-lg) 0 0; }
+      .comp-opt { padding: 8px 16px; }
+      .modal-box-comp .modal-btn { min-height: 44px; }
+      .obj-foot-row { flex-direction: column; align-items: stretch; }
+      .obj-foot-row .btn-foot-next { margin-left: 0; }
     }
   </style>
 </head>
@@ -2200,6 +2340,7 @@
       comment:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
       chevronLeft:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>',
       chevronRight:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>',
+      list:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>',
       arrowDown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>'
     };
     function svgIcon(name) {
@@ -3614,6 +3755,7 @@
       html += renderPeCard();
 
       // ─── Areas with their objectives ───
+      if (!modoEvaluar() && state.areas.length) html += renderLeyendaEditar();
       state.areas.forEach(function(area, areaIdx) {
         html += renderAreaSection(area, areaIdx);
       });
@@ -3862,13 +4004,34 @@
       return 'Ej.: ' + (ej[areaName] || 'Programa de refuerzo');
     }
 
-    // Redacción completa: título, algún indicador, algún contenido y actividades (competencias, opcional)
-    function objetivoCompleto(o) {
+    // Redacción completa: título, algún indicador, algún contenido y actividades (competencias, opcional).
+    // Criterio provisional, pendiente de confirmar con las docentes.
+    var APARTADOS_REDACCION = ['título', 'indicadores', 'contenidos', 'actividades'];
+    function redaccionObjetivo(o) {
       var lleno = function(s) { return !!String(richToPlain(s || '')).trim(); };
-      return lleno(o.title) &&
-        (o.indicators || []).some(function(i) { return lleno(i.text); }) &&
-        (o.contents || []).some(function(c) { return lleno(c.text); }) &&
-        lleno(o.activities);
+      var ok = [
+        lleno(o.title),
+        (o.indicators || []).some(function(i) { return lleno(i.text); }),
+        (o.contents || []).some(function(c) { return lleno(c.text); }),
+        lleno(o.activities)
+      ];
+      var faltan = APARTADOS_REDACCION.filter(function(n, i) { return !ok[i]; });
+      return { hechos: ok.length - faltan.length, total: ok.length, faltan: faltan };
+    }
+    function objetivoCompleto(o) {
+      return redaccionObjetivo(o).faltan.length === 0;
+    }
+
+    // «Redacción · 3 de 4» con barra y lo que falta («Falta: actividades») o «Completa»
+    function renderRedaccion(obj) {
+      var r = redaccionObjetivo(obj);
+      var pct = Math.round(r.hechos * 100 / r.total);
+      var lista = r.faltan.length > 1 ? r.faltan.slice(0, -1).join(', ') + ' y ' + r.faltan[r.faltan.length - 1] : r.faltan[0];
+      return '<span class="obj-redac-txt">Redacción · ' + r.hechos + ' de ' + r.total + '</span>'
+        + '<span class="obj-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>'
+        + (r.faltan.length
+          ? '<span class="obj-redac-faltan">Falta' + (r.faltan.length > 1 ? 'n' : '') + ': ' + lista + '</span>'
+          : '<span class="obj-redac-ok">' + ICONS.check + ' Completa</span>');
     }
 
     function renderAreaResumen(area) {
@@ -3891,13 +4054,57 @@
           var el = document.getElementById('areaResumen_' + i);
           if (el) { var h = renderAreaResumen(area); if (el.innerHTML !== h) el.innerHTML = h; }
           area.objectives.forEach(function(o) {
+            var red = document.getElementById('redac_' + o.id);
+            if (red) { var hr = renderRedaccion(o); if (red.innerHTML !== hr) red.innerHTML = hr; }
             [['indicators', (o.indicators || []).length], ['contents', (o.contents || []).length], ['comp', (o.competencias || []).length]].forEach(function(p) {
               var c = document.getElementById('cnt_' + o.id + '_' + p[0]);
               if (c && c.textContent !== String(p[1])) c.textContent = p[1];
             });
           });
         });
+        refreshNavProgreso();
       });
+    }
+
+    /* ─── Siguiente objetivo con la redacción sin completar (gemelo de primerPendienteDesde) ─── */
+    function primerIncompletoDesde(objIdDespues) {
+      var pasado = !objIdDespues;
+      for (var a = 0; a < state.areas.length; a++) {
+        var objs = state.areas[a].objectives;
+        for (var o = 0; o < objs.length; o++) {
+          if (!pasado) { if (objs[o].id === objIdDespues) pasado = true; continue; }
+          if (!objetivoCompleto(objs[o])) return objs[o];
+        }
+      }
+      return null;
+    }
+
+    // Lleva al siguiente objetivo incompleto (vuelve al principio si no hay más abajo) y enfoca
+    // el primer apartado que le falta.
+    function irASiguienteIncompleto(objIdDespues) {
+      var obj = primerIncompletoDesde(objIdDespues || null) || primerIncompletoDesde(null);
+      if (!obj) { showToast('Todos los objetivos tienen la redacción completa', 'success'); return false; }
+      var body = document.getElementById('body_' + obj.id);
+      if (body && body.classList.contains('hidden')) toggleObjective(obj.id);
+      var falta = redaccionObjetivo(obj).faltan[0];
+      var vacio = function(sel) {
+        return Array.prototype.slice.call(document.querySelectorAll(sel)).find(function(el) {
+          return !String(el.value !== undefined ? el.value : richToPlain(el.innerHTML)).trim();
+        });
+      };
+      var el = falta === 'título' ? document.querySelector('#obj_' + obj.id + ' .obj-title-text')
+        : falta === 'indicadores' ? vacio('#list_' + obj.id + '_indicators .list-textarea')
+        : falta === 'contenidos' ? vacio('#contents_' + obj.id + ' .richtext-editor')
+        : document.getElementById('rich_' + obj.id + '_activities');
+      // Sin un campo vacío donde escribir (p. ej. no queda ningún indicador), se crea uno
+      if (!el && falta === 'indicadores') { addListItem(obj.id, 'indicators'); el = document.activeElement; }
+      if (!el && falta === 'contenidos') { addContentItem(obj.id); el = document.activeElement; }
+      var card = document.getElementById('obj_' + obj.id);
+      if (!el) el = card;
+      if (!el) return false;
+      el.focus({ preventScroll: true });
+      (el === card ? card : el).scrollIntoView({ block: el === card ? 'start' : 'center' });
+      return true;
     }
 
     function areaPlegada(area) {
@@ -3979,10 +4186,12 @@
       showToast('«' + label + '» copiado a ' + others.length + ' ámbito(s)', 'success');
     }
 
-    function toggleCompetencia(objId, comp) {
+    // opts.sinUndo: el selector guarda un único paso de deshacer para todos sus cambios
+    function toggleCompetencia(objId, comp, opts) {
+      opts = opts || {};
       var found = findObjInAreas(objId);
       if (!found) return;
-      pushUndo();
+      if (!opts.sinUndo) pushUndo();
       var list = found.obj.competencias || (found.obj.competencias = []);
       var idx = list.indexOf(comp);
       if (idx === -1) list.push(comp); else list.splice(idx, 1);
@@ -3991,15 +4200,121 @@
       markDirty();
     }
 
-    function renderCompetencias(obj) {
+    // Siglas y nombre corto de las competencias clave (el nombre completo de Séneca va en el aviso y para el lector de pantalla)
+    var COMP_SIGLAS = {
+      'Competencia en comunicación lingüística': ['CCL', 'Comunicación lingüística'],
+      'Competencia matemática y competencias básicas en ciencia y tecnología': ['CMCT', 'Matemática, ciencia y tecnología'],
+      'Competencia digital': ['CD', 'Digital'],
+      'Aprender a aprender': ['CAA', 'Aprender a aprender'],
+      'Competencias sociales y cívicas': ['CSC', 'Sociales y cívicas'],
+      'Sentido de iniciativa y espíritu emprendedor': ['SIEP', 'Iniciativa y espíritu emprendedor'],
+      'Conciencia y expresiones culturales': ['CEC', 'Conciencia y expresiones culturales']
+    };
+    // Las elegidas, en el orden de Séneca (las que no están en la lista, al final)
+    function competenciasOrdenadas(obj) {
       var sel = obj.competencias || [];
-      var all = COMPETENCIAS.concat(sel.filter(function(c) { return COMPETENCIAS.indexOf(c) === -1; }));
+      return COMPETENCIAS.filter(function(c) { return sel.indexOf(c) !== -1; })
+        .concat(sel.filter(function(c) { return COMPETENCIAS.indexOf(c) === -1; }));
+    }
+
+    // Solo las elegidas («CAA Aprender a aprender ×») y «Elegir competencias», que abre el selector
+    function renderCompetencias(obj) {
+      var sel = competenciasOrdenadas(obj);
       var h = '<div class="comp-chips" id="comps_' + obj.id + '">';
-      all.forEach(function(c) {
-        var on = sel.indexOf(c) !== -1;
-        h += '<button type="button" class="comp-chip' + (on ? ' is-on' : '') + '" aria-pressed="' + on + '" onclick="toggleCompetencia(\'' + obj.id + '\',' + jsArg(c) + ')">' + (on ? '✓ ' : '') + escHtml(c) + '</button>';
-      });
+      if (sel.length) {
+        h += '<ul class="comp-sel-list" aria-label="Competencias elegidas">';
+        sel.forEach(function(c) {
+          var s = COMP_SIGLAS[c];
+          h += '<li class="comp-sel" title="' + escAttr(c) + '">'
+            + (s ? '<span class="comp-sigla" aria-hidden="true">' + s[0] + '</span><span class="comp-nombre" aria-hidden="true">' + escHtml(s[1]) + '</span><span class="sr-only">' + escHtml(c) + '</span>'
+                 : '<span class="comp-nombre">' + escHtml(c) + '</span>')
+            + '<button type="button" class="comp-quitar" aria-label="' + escAttr('Quitar: ' + c) + '" title="Quitar" onclick="quitarCompetencia(\'' + obj.id + '\',' + jsArg(c) + ')">' + ICONS.x + '</button></li>';
+        });
+        h += '</ul>';
+      }
+      h += '<button type="button" class="btn-add-item btn-comp-elegir" id="compbtn_' + obj.id + '" aria-haspopup="dialog" onclick="abrirSelectorCompetencias(\'' + obj.id + '\')">'
+        + ICONS.plus + (sel.length ? ' Elegir competencias' : ' Añadir competencias') + '</button>';
       return h + '</div>';
+    }
+
+    // «×» de una competencia: la quita, ofrece deshacer y deja el foco en la siguiente (o en «Elegir»)
+    function quitarCompetencia(objId, comp) {
+      var found = findObjInAreas(objId);
+      if (!found) return;
+      var antes = competenciasOrdenadas(found.obj);
+      var i = antes.indexOf(comp);
+      toggleCompetencia(objId, comp);
+      var despues = competenciasOrdenadas(found.obj);
+      var cont = document.getElementById('comps_' + objId);
+      var xs = cont ? cont.querySelectorAll('.comp-quitar') : [];
+      var dest = xs[Math.min(i, despues.length - 1)] || document.getElementById('compbtn_' + objId);
+      if (dest) dest.focus();
+      var s = COMP_SIGLAS[comp];
+      showToast('Competencia quitada' + (s ? ' (' + s[0] + ')' : ''), 'info', { action: 'Deshacer', onAction: undo, duration: 6000 });
+    }
+
+    // Selector de competencias: diálogo con casillas (hoja inferior en móvil). Los cambios se aplican al
+    // momento y forman un solo paso de deshacer; «Listo», Esc o pulsar fuera lo cierran.
+    function abrirSelectorCompetencias(objId) {
+      var found = findObjInAreas(objId);
+      if (!found || document.querySelector('.modal-overlay')) return;
+      var obj = found.obj;
+      var num = numeroObjetivo(obj);
+      var todas = COMPETENCIAS.concat((obj.competencias || []).filter(function(c) { return COMPETENCIAS.indexOf(c) === -1; }));
+      var conUndo = false;
+      var overlay = document.createElement('div');
+      overlay.className = 'modal-overlay modal-overlay-comp';
+      var h = '<div class="modal-box modal-box-comp" role="dialog" aria-modal="true" aria-labelledby="compDlgTitle" aria-describedby="compDlgSub">';
+      h += '<div class="comp-dlg-head"><div><h2 class="comp-dlg-title" id="compDlgTitle">Competencias clave</h2>'
+        + '<p class="comp-dlg-sub" id="compDlgSub">Objetivo ' + num + ' · marca las que trabaja</p></div>'
+        + '<button type="button" class="comp-dlg-x" data-close aria-label="Cerrar">' + ICONS.x + '</button></div>';
+      h += '<div class="comp-dlg-list" role="group" aria-labelledby="compDlgTitle">';
+      todas.forEach(function(c) {
+        var s = COMP_SIGLAS[c];
+        var on = (obj.competencias || []).indexOf(c) !== -1;
+        h += '<label class="comp-opt' + (on ? ' is-on' : '') + '"><input type="checkbox" value="' + escAttr(c) + '"' + (on ? ' checked' : '') + '>'
+          + '<span class="comp-sigla"' + (s ? '' : ' aria-hidden="true"') + '>' + (s ? s[0] : '—') + '</span>'
+          + '<span class="comp-opt-nombre">' + escHtml(c) + '</span></label>';
+      });
+      h += '</div>';
+      h += '<div class="comp-dlg-foot"><span class="comp-dlg-cuenta" aria-live="polite"></span>'
+        + '<button type="button" class="modal-btn modal-btn-confirm" data-close>Listo</button></div></div>';
+      overlay.innerHTML = h;
+      var cuenta = overlay.querySelector('.comp-dlg-cuenta');
+      function pintarCuenta() {
+        var n = (obj.competencias || []).length;
+        cuenta.textContent = n === 0 ? 'Ninguna elegida' : n === 1 ? '1 elegida' : n + ' elegidas';
+      }
+      pintarCuenta();
+      overlay.querySelectorAll('input[type="checkbox"]').forEach(function(cb) {
+        cb.addEventListener('change', function() {
+          var tiene = (obj.competencias || []).indexOf(cb.value) !== -1;
+          if (tiene !== cb.checked) { toggleCompetencia(objId, cb.value, { sinUndo: conUndo }); conUndo = true; }
+          cb.closest('.comp-opt').classList.toggle('is-on', cb.checked);
+          pintarCuenta();
+        });
+      });
+      function close() {
+        document.removeEventListener('keydown', onKey, true);
+        overlay.remove();
+        var b = document.getElementById('compbtn_' + objId);
+        if (b) b.focus();
+      }
+      function onKey(e) {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+        else if (e.key === 'Tab') {
+          var f = overlay.querySelectorAll('button, input');
+          var first = f[0], last = f[f.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+          else if (!overlay.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+        }
+      }
+      overlay.addEventListener('click', function(e) { if (e.target === overlay || e.target.closest('[data-close]')) close(); });
+      document.addEventListener('keydown', onKey, true);
+      document.body.appendChild(overlay);
+      var primera = overlay.querySelector('input[type="checkbox"]');
+      if (primera) primera.focus();
     }
 
     function renderObjectiveCard(obj, index, areaIdx, color) {
@@ -4043,13 +4358,8 @@
       html += '<div class="section section-indicators' + (!evaluar && !objetivoEvaluado(obj) ? ' sin-cols' : '') + '">';
       html += '<div class="section-header">';
       html += '<h3 class="section-label">Indicadores de evaluación' + (evaluar ? ' · ' + trimActivo : '<span class="section-count" id="cnt_' + obj.id + '_indicators">' + obj.indicators.length + '</span>') + '</h3>';
-      html += '<div class="section-legend">';
-      html += '<span><span class="eval-tag eval-tag-ni">NI</span> No iniciado</span>';
-      html += '<span><span class="eval-tag eval-tag-ep">EP</span> En proceso</span>';
-      html += '<span><span class="eval-tag eval-tag-c">C</span> Conseguido</span>';
-      html += evaluar ? '<span class="section-legend-hint">Pulsa otra vez para quitarla</span>'
-        : '<span class="section-legend-hint"><span class="legend-ptr">Pulsa un trimestre para evaluarlo</span><span class="legend-touch">Toca un trimestre para evaluarlo</span></span>';
-      html += '</div>';
+      // En Editar la leyenda NI/EP/C va una sola vez, encima de los ámbitos (renderLeyendaEditar)
+      if (evaluar) html += renderLeyendaValoracion('<span class="section-legend-hint">Pulsa otra vez para quitarla</span>');
       html += '</div>';
       html += renderDynamicList(obj.id, 'indicators', obj.indicators, 'Ej: Mantiene la atención durante 10-15 min...');
       if (evaluar) html += renderPieEvaluar(obj);
@@ -4073,8 +4383,33 @@
       html += renderCompetencias(obj);
       html += '</div>';
 
+      // Pie gemelo del de Evaluar: lleva al siguiente objetivo con la redacción sin completar
+      if (!evaluar) {
+        html += '<div class="obj-edit-foot"><button type="button" class="btn-foot btn-foot-next btn-foot-redac" onclick="irASiguienteIncompleto(\'' + obj.id + '\')">'
+          + 'Siguiente objetivo por completar ' + svgIcon('chevronRight') + '</button></div>';
+      }
+
       html += '</div></div>';
       return html;
+    }
+
+    function renderLeyendaValoracion(hint) {
+      return '<div class="section-legend">'
+        + '<span><span class="eval-tag eval-tag-ni">NI</span> No iniciado</span>'
+        + '<span><span class="eval-tag eval-tag-ep">EP</span> En proceso</span>'
+        + '<span><span class="eval-tag eval-tag-c">C</span> Conseguido</span>'
+        + hint + '</div>';
+    }
+
+    // Editar: una única ayuda con la leyenda, solo si algún objetivo tiene valoraciones
+    function hayValoraciones() {
+      return state.areas.some(function(a) { return a.objectives.some(objetivoEvaluado); });
+    }
+    function renderLeyendaEditar() {
+      return '<div class="leyenda-editar" id="leyendaEditar"' + (hayValoraciones() ? '' : ' hidden') + '>'
+        + '<span class="leyenda-editar-titulo">Valoraciones</span>'
+        + renderLeyendaValoracion('<span class="section-legend-hint"><span class="legend-ptr">Pulsa un trimestre para evaluarlo</span><span class="legend-touch">Toca un trimestre para evaluarlo</span></span>')
+        + '</div>';
     }
 
     function renderDynamicList(objId, listType, items, placeholder) {
@@ -4098,7 +4433,8 @@
         html += renderListItem(objId, listType, item, idx, placeholder, items.length);
       });
       html += '</div>';
-      html += '<button class="btn-add-item" onclick="addListItem(\'' + objId + '\',\'' + listType + '\')">' + ICONS.plus + ' Añadir indicador</button>';
+      html += '<div class="add-row"><button class="btn-add-item" onclick="addListItem(\'' + objId + '\',\'' + listType + '\')">' + ICONS.plus + ' Añadir indicador</button>'
+        + '<span class="add-hint" id="addhint_' + objId + '">o pulsa Intro en el último</span></div>';
       return html;
     }
 
@@ -4107,7 +4443,9 @@
       var html = '<div class="list-item-wrap" data-item-id="' + item.id + '">';
       html += '<div class="list-item">';
       html += '<span class="list-num">' + (idx + 1) + '</span>';
-      html += '<textarea class="list-textarea" rows="1" placeholder="' + escAttr(placeholder) + '" oninput="autoResize(this);updateListItem(\'' + objId + '\',\'' + listType + '\',\'' + item.id + '\',this.value)">' + escHtml(item.text) + '</textarea>';
+      html += '<textarea class="list-textarea" rows="1" placeholder="' + escAttr(placeholder) + '"'
+        + (isIndicator ? ' aria-label="' + escAttr('Indicador ' + (idx + 1)) + '" aria-describedby="addhint_' + objId + '" onkeydown="indicadorKey(event,this,\'' + objId + '\',\'' + item.id + '\')"' : '')
+        + ' oninput="autoResize(this);updateListItem(\'' + objId + '\',\'' + listType + '\',\'' + item.id + '\',this.value)">' + escHtml(item.text) + '</textarea>';
       if (isIndicator) html += renderCeldasEval(objId, item, idx);
       // Subir, bajar, duplicar y eliminar en el «⋯» (también en escritorio)
       html += '<div class="ind-acciones">';
@@ -4139,17 +4477,13 @@
       var html = '<div class="content-item" data-item-id="' + item.id + '">';
       html += '<span class="list-num content-num">' + (idx + 1) + '</span>';
       html += '<div class="richtext-wrap richtext-wrap-inline content-editor-wrap">';
-      html += '<div class="richtext-toolbar">';
-      html += '<button type="button" onmousedown="event.preventDefault();richExecOn(\'' + editorId + '\',\'bold\')" title="Negrita" aria-label="Negrita"><b>N</b></button>';
-      html += '<button type="button" onmousedown="event.preventDefault();richExecOn(\'' + editorId + '\',\'italic\')" title="Cursiva" aria-label="Cursiva"><i>K</i></button>';
-      html += '<button type="button" onmousedown="event.preventDefault();richExecOn(\'' + editorId + '\',\'insertUnorderedList\')" title="Viñetas" aria-label="Lista con viñetas">•</button>';
-      html += '</div>';
       html += '<div id="' + editorId + '" class="richtext-editor richtext-editor-inline" contenteditable="true" role="textbox" aria-multiline="true"'
            + ' data-obj-id="' + objId + '" data-content-item-id="' + item.id + '"'
-           + ' data-placeholder="Ej: Resolución de problemas, numeración..." aria-label="Contenido"'
-           + ' oninput="updateContentItem(\'' + objId + '\',\'' + item.id + '\',this)"'
+           + ' data-placeholder="Ej: Resolución de problemas, numeración..." aria-label="' + escAttr('Contenido ' + (idx + 1)) + '"'
+           + ' oninput="updateContentItem(\'' + objId + '\',\'' + item.id + '\',this)" onkeyup="actualizarFormato(this)"'
            + ' onblur="updateContentItem(\'' + objId + '\',\'' + item.id + '\',this)">'
            + sanitizeRich(item.text || '') + '</div>';
+      html += renderRichToolbar(editorId, 'Contenido ' + (idx + 1), false);
       html += '</div>';
       html += '<button type="button" class="btn-item-mas btn-cont-mas" data-obj-id="' + objId + '" data-item-id="' + item.id + '" aria-haspopup="menu" aria-expanded="false"'
         + ' aria-label="' + escAttr('Más acciones del contenido ' + (idx + 1) + ': subir, bajar, duplicar, eliminar') + '" title="Subir, bajar, duplicar, eliminar"'
@@ -4220,27 +4554,76 @@
 
     function renderObjRichField(objId, fieldKey, value, placeholder) {
       var editorId = 'rich_' + objId + '_' + fieldKey;
-      var html = '<div class="richtext-wrap richtext-wrap-inline">';
-      html += '<div class="richtext-toolbar">';
-      html += '<button type="button" onmousedown="event.preventDefault();richExecOn(\'' + editorId + '\',\'bold\')" title="Negrita" aria-label="Negrita"><b>N</b></button>';
-      html += '<button type="button" onmousedown="event.preventDefault();richExecOn(\'' + editorId + '\',\'italic\')" title="Cursiva" aria-label="Cursiva"><i>K</i></button>';
-      html += '<button type="button" onmousedown="event.preventDefault();richExecOn(\'' + editorId + '\',\'insertUnorderedList\')" title="Viñetas" aria-label="Lista con viñetas">•</button>';
-      html += '</div>';
+      var nombre = fieldKey === 'activities' ? 'Actividades' : fieldKey;
+      var html = '<div class="richtext-wrap richtext-wrap-inline rt-bloque">';
       html += '<div id="' + editorId + '" class="richtext-editor richtext-editor-inline" contenteditable="true" role="textbox" aria-multiline="true"'
            + ' data-obj-id="' + objId + '" data-obj-field="' + fieldKey + '"'
-           + ' data-placeholder="' + escAttr(placeholder) + '" aria-label="' + escAttr(fieldKey === 'activities' ? 'Actividades' : fieldKey) + '"'
-           + ' oninput="updateObjRich(\'' + objId + '\',\'' + fieldKey + '\',this)"'
+           + ' data-placeholder="' + escAttr(placeholder) + '" aria-label="' + escAttr(nombre) + '"'
+           + ' oninput="updateObjRich(\'' + objId + '\',\'' + fieldKey + '\',this)" onkeyup="actualizarFormato(this)"'
            + ' onblur="updateObjRich(\'' + objId + '\',\'' + fieldKey + '\',this)">'
            + sanitizeRich(value || '') + '</div>';
+      html += renderRichToolbar(editorId, nombre, true);
       html += '</div>';
       return html;
     }
 
-    function richExecOn(editorId, command) {
+    // Barra de formato dentro del campo, después del texto (no lo desplaza al enfocar).
+    // Una sola parada de Tab (flechas para moverse) y aria-pressed según el formato del cursor.
+    var ES_MAC = /Mac|iPhone|iPad/.test(navigator.platform || '');
+    function renderRichToolbar(editorId, nombre, conAtajos) {
+      var k = ES_MAC ? '⌘' : 'Ctrl+';
+      var boton = function(cmd, label, inner, tecla, primero) {
+        return '<button type="button" class="rt-btn" data-cmd="' + cmd + '" aria-pressed="false" tabindex="' + (primero ? '0' : '-1') + '"'
+          + ' aria-label="' + label + '" title="' + label + (tecla ? ' (' + k + tecla + ')' : '') + '"'
+          + (tecla ? ' aria-keyshortcuts="' + (ES_MAC ? 'Meta' : 'Control') + '+' + tecla + '"' : '')
+          + ' onmousedown="event.preventDefault()" onclick="richExecOn(\'' + editorId + '\',\'' + cmd + '\',this,event)">' + inner + '</button>';
+      };
+      return '<div class="richtext-toolbar" role="toolbar" aria-label="' + escAttr('Formato de ' + nombre) + '" aria-controls="' + editorId + '" onkeydown="richToolbarKey(event)">'
+        + boton('bold', 'Negrita', '<b>N</b>', 'B', true)
+        + boton('italic', 'Cursiva', '<i>K</i>', 'I')
+        + boton('insertUnorderedList', 'Lista con viñetas', ICONS.list)
+        + (conAtajos ? '<span class="rt-atajos" aria-hidden="true">' + k + 'B · ' + k + 'I</span>' : '')
+        + '</div>';
+    }
+
+    function richExecOn(editorId, command, btn, ev) {
       var el = document.getElementById(editorId);
       if (el) el.focus();
       document.execCommand(command, false, null);
+      if (el) {
+        actualizarFormato(el);
+        // Con teclado (Intro o Espacio en el botón) el foco vuelve al botón para oír su nuevo estado
+        if (btn && ev && ev.detail === 0) btn.focus();
+      }
     }
+
+    function richToolbarKey(e) {
+      var bar = e.currentTarget;
+      var bs = Array.prototype.slice.call(bar.querySelectorAll('.rt-btn'));
+      var i = bs.indexOf(document.activeElement);
+      if (i < 0) return;
+      var n = e.key === 'ArrowRight' ? (i + 1) % bs.length : e.key === 'ArrowLeft' ? (i - 1 + bs.length) % bs.length
+        : e.key === 'Home' ? 0 : e.key === 'End' ? bs.length - 1 : -1;
+      if (n < 0) return;
+      e.preventDefault();
+      bs.forEach(function(b, j) { b.tabIndex = j === n ? 0 : -1; });
+      bs[n].focus();
+    }
+
+    // aria-pressed de N, K y lista según el formato donde está el cursor
+    function actualizarFormato(ed) {
+      var wrap = ed && ed.closest && ed.closest('.richtext-wrap-inline');
+      if (!wrap) return;
+      wrap.querySelectorAll('.rt-btn').forEach(function(b) {
+        var on = false;
+        try { on = document.queryCommandState(b.getAttribute('data-cmd')); } catch (e) {}
+        if (b.getAttribute('aria-pressed') !== String(!!on)) b.setAttribute('aria-pressed', String(!!on));
+      });
+    }
+    document.addEventListener('selectionchange', function() {
+      var ae = document.activeElement;
+      if (ae && ae.classList && ae.classList.contains('richtext-editor-inline')) actualizarFormato(ae);
+    });
 
     function updateObjRich(objId, fieldKey, el) {
       var found = findObjInAreas(objId);
@@ -4269,28 +4652,30 @@
             '<span class="obj-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' : '') +
           '</div>';
       }
-      // Editar: solo lectura; cada trimestre lleva a Evaluar
+      // Editar: progreso de redacción y la valoración en un solo botón (solo lectura) que lleva a Evaluar
       var quien = 'Objetivo ' + numeroObjetivo(obj);
+      var html = '<div class="obj-eval-row obj-eval-row--editar' + (objetivoEvaluado(obj) ? '' : ' obj-eval-row--vacia') + '">';
+      html += '<span class="obj-redac" id="redac_' + obj.id + '" aria-live="polite" aria-atomic="true">' + renderRedaccion(obj) + '</span>';
       if (!objetivoEvaluado(obj)) {
-        return '<div class="obj-eval-row obj-eval-row--editar obj-eval-row--vacia">'
-          + '<button type="button" class="obj-sin-evaluar" onclick="evaluarTrimestre(\'' + trimActivo + '\',\'' + obj.id + '\')"'
+        html += '<button type="button" class="obj-sin-evaluar" onclick="evaluarTrimestre(\'' + trimActivo + '\',\'' + obj.id + '\')"'
           + ' aria-label="' + escAttr(quien + ': sin evaluar todavía. Evaluar el ' + trimActivo) + '">'
-          + 'Sin evaluar todavía · <b>Evaluar el ' + trimActivo + ' ›</b></button></div>';
+          + 'Sin evaluar todavía · <b>Evaluar el ' + trimActivo + ' ›</b></button>';
+        return html + '</div>';
       }
-      var html = '<div class="obj-eval-row obj-eval-row--editar" role="group" aria-label="' + escAttr('Valoración del ' + quien.toLowerCase()) + '">';
+      var partes = [], visibles = [];
       TRIMESTRES.forEach(function(t) {
         var key = 'eval' + t;
         var value = obj[key] || '';
         var doneCount = (obj.indicators || []).filter(function(i) { return (i[key] || '').trim(); }).length;
-        html += '<button type="button" class="obj-trim-pill eval-tip" data-tip="Evaluar el ' + t + '" onclick="evaluarTrimestre(\'' + t + '\',\'' + obj.id + '\')"'
-          + ' aria-label="' + escAttr(quien + ', ' + t + ': ' + nombreValoracion(value)
-            + (total > 0 ? '; ' + doneCount + ' de ' + total + ' indicadores valorados' : '') + '. Evaluar el ' + t) + '">'
-          + t + ' ' + renderValorCelda(value)
-          + (total > 0 ? '<span class="obj-trim-count">' + doneCount + '/' + total + '</span>' : '')
-          + '</button>';
+        partes.push(t + ' ' + nombreValoracion(value) + (total > 0 ? ' (' + doneCount + ' de ' + total + ' indicadores valorados)' : ''));
+        visibles.push('<span class="oep-t">' + t + '</span>' + renderValorCelda(value));
       });
-      html += '</div>';
-      return html;
+      html += '<button type="button" class="obj-eval-pill" onclick="evaluarTrimestre(\'' + trimActivo + '\',\'' + obj.id + '\')"'
+        + ' title="Evaluar el ' + trimActivo + '"'
+        + ' aria-label="' + escAttr(quien + '. Valoración: ' + partes.join(', ') + '. Evaluar el ' + trimActivo) + '">'
+        + visibles.join('<span class="oep-sep" aria-hidden="true">·</span>')
+        + '<span class="oep-ir">Evaluar ' + ICONS.chevronRight + '</span></button>';
+      return html + '</div>';
     }
 
     /* ─── Editar: la valoración ya hecha se ve en solo lectura; un clic lleva a evaluarla ─── */
@@ -4584,6 +4969,8 @@
       if (!card) return;
       var sec = card.querySelector('.section-indicators');
       if (sec && !modoEvaluar()) sec.classList.toggle('sin-cols', !objetivoEvaluado(obj));
+      var ley = document.getElementById('leyendaEditar');
+      if (ley) ley.hidden = !hayValoraciones();
       var prog = card.querySelector('.obj-header .obj-eval-row');
       if (!prog) return;
       var tmp = document.createElement('div');
@@ -4911,6 +5298,27 @@
       var lastWrap = list.lastElementChild;
       var ta = lastWrap ? lastWrap.querySelector('.list-textarea') : null;
       if (ta) ta.focus();
+    }
+
+    // Intro en un indicador: en el último crea el siguiente; en los demás pasa al siguiente.
+    // Mayús+Intro escribe un salto de línea. El texto ya escrito no se toca (ni se parte).
+    function indicadorKey(e, ta, objId, itemId) {
+      if (e.key !== 'Enter' || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || e.isComposing || e.keyCode === 229) return;
+      e.preventDefault();
+      var found = findObjInAreas(objId);
+      if (!found) return;
+      updateListItem(objId, 'indicators', itemId, ta.value);
+      var arr = found.obj.indicators;
+      var idx = arr.findIndex(function(i) { return i.id === itemId; });
+      if (idx < 0) return;
+      if (idx < arr.length - 1) {
+        var sig = document.querySelector('#list_' + objId + '_indicators .list-item-wrap[data-item-id="' + arr[idx + 1].id + '"] .list-textarea');
+        if (sig) { sig.focus(); sig.setSelectionRange(sig.value.length, sig.value.length); }
+        return;
+      }
+      // No se encadenan indicadores vacíos
+      if (!String(ta.value).trim()) return;
+      addListItem(objId, 'indicators');
     }
 
     // Redibuja una lista de indicadores sin tocar el resto de la ficha
@@ -7482,23 +7890,27 @@
       var t = trimActivo;
       var p = valoracionPropuesta(obj, t);
       if (!(obj.indicators || []).length) return '';
-      if (p.faltan) {
-        return 'Falta' + (p.faltan === 1 ? ' 1 indicador' : 'n ' + p.faltan + ' indicadores') + ' para proponer una valoración';
-      }
-      var h = 'Según los indicadores: ' + renderEvalTag(p.valor);
-      if ((obj['eval' + t] || '') === p.valor) return h + ' <span class="sug-ok">' + svgIcon('check') + ' Coincide</span>';
-      return h + ' <button type="button" class="btn-sug" onclick="aplicarPropuesta(\'' + obj.id + '\')">Usar ' + p.valor + '</button>';
+      if (p.faltan || !p.valor) return '';
+      // Una sola pastilla «Sugerida: EP · Usar»; no se muestra si ya coincide
+      if ((obj['eval' + t] || '') === p.valor) return '';
+      return '<button type="button" class="btn-sug" onclick="aplicarPropuesta(\'' + obj.id + '\')"'
+        + ' aria-label="' + escAttr('Usar la valoración sugerida por los indicadores: ' + nombreValoracion(p.valor)) + '">'
+        + 'Sugerida: ' + renderEvalTag(p.valor) + ' · Usar</button>';
     }
 
     function renderPieEvaluar(obj) {
       var t = trimActivo;
+      // Una fila: «Valoración del objetivo (1T) [NI EP C] [Sugerida: EP · Usar]» … «Siguiente objetivo sin terminar ›».
+      // «Copiar valoraciones del 1T…» (2T y 3T) va encima, porque actúa sobre los indicadores.
       var html = '<div class="obj-eval-foot" id="foot_' + obj.id + '">';
-      html += '<div class="obj-foot-actions">' + renderBotonCopiar(obj);
-      html += '<button type="button" class="btn-foot btn-foot-next" onclick="irAPrimerPendiente(\'' + obj.id + '\')">Siguiente objetivo sin terminar ' + svgIcon('chevronRight') + '</button>';
-      html += '</div>';
+      var copiar = renderBotonCopiar(obj);
+      if (copiar) html += '<div class="obj-foot-actions">' + copiar + '</div>';
+      html += '<div class="obj-foot-row">';
       html += '<div class="obj-global"><span class="obj-global-label" id="globlbl_' + obj.id + '">Valoración del objetivo (' + t + ')</span>';
       html += renderObjEvalPick(obj.id, t, obj['eval' + t] || '');
       html += '<span class="obj-sugerencia" id="sug_' + obj.id + '" aria-live="polite">' + renderSugerencia(obj) + '</span>';
+      html += '</div>';
+      html += '<button type="button" class="btn-foot btn-foot-next" onclick="irAPrimerPendiente(\'' + obj.id + '\')">Siguiente objetivo sin terminar ' + svgIcon('chevronRight') + '</button>';
       html += '</div></div>';
       return html;
     }
@@ -7513,7 +7925,7 @@
         var fresh = tmp.firstElementChild;
         if (fresh) {
           if (document.activeElement === copy && fresh.disabled) {
-            var next = copy.parentNode.querySelector('.btn-foot-next');
+            var next = document.querySelector('#foot_' + obj.id + ' .btn-foot-next');
             copy.replaceWith(fresh);
             if (next) next.focus();
           } else {
@@ -7610,7 +8022,14 @@
     }
 
     function renderNavProgreso(area) {
-      if (!modoEvaluar()) return '';
+      // Editar: objetivos con la redacción completa («1/2»)
+      if (!modoEvaluar()) {
+        var n = area.objectives.length;
+        if (!n) return '';
+        var c = area.objectives.filter(objetivoCompleto).length;
+        return '<span class="nav-prog nav-prog-redac' + (c === n ? ' is-complete' : '') + '" aria-hidden="true">' + (c === n ? '✓ ' : '') + c + '/' + n + '</span>' +
+          '<span class="sr-only">, ' + c + ' de ' + n + (n === 1 ? ' objetivo completo' : ' objetivos completos') + '</span>';
+      }
       var p = progresoAmbito(area);
       if (!p.total) return '';
       var completo = p.hechos === p.total;
