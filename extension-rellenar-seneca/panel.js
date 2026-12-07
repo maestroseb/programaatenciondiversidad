@@ -1107,30 +1107,49 @@ function autoCopiarEvaluacion(T) {
     avance(`${T}: volviendo sin guardar…`);
     await accionAuto({ tipo: 'boton', funcion: 'volver' });
     await esperar((i) => i.pantalla === 'valoraciones', 'volver a la lista de valoraciones');
-    const ambitos = [];
-    leida.objetivos.forEach((o) => {
-      let amb = ambitos.find((a) => norm(a.ambito) === norm(o.area));
-      if (!amb) { amb = { ambito: o.area, programa: '', organizacion: { organizacion: '', recursos: '' }, objetivos: [] }; ambitos.push(amb); }
-      const obj = {
-        objetivo: sinNumero(o.objetivo),
-        indicadores: o.indicadores.map((x) => sinNumero(x.texto)).filter(Boolean),
-        contenidos: [], actividades: [], competencias: [],
-      };
-      if (o.valor) obj.valoracion = { [T]: o.valor };
-      const ev = o.indicadores.filter((x) => sinNumero(x.texto)).map((x) => ({ indicador: sinNumero(x.texto), [T]: x.valor || '', observaciones: String(x.observaciones || '').trim() }))
-        .filter((e) => e[T] || e.observaciones);
-      if (ev.length) obj.evaluacion = ev;
-      amb.objetivos.push(obj);
-    });
-    exportado = { formato: 'pae-seneca', version: 1, soloEvaluacion: true, trimestre: T, alumno: '', curso: '', unidad: '', fechaElaboracion: '', fechaFinVigencia: '', ambitos };
-    chrome.storage.local.set({ exportado });
-    const nInd = leida.objetivos.reduce((n, o) => n + o.indicadores.length, 0);
-    const resumen = `evaluación del ${T} (${fila.fecha}): ${leida.objetivos.length} objetivo(s), ${nInd} indicador(es)`;
-    copiaPendiente = !(await copiarTexto(JSON.stringify(exportado, null, 2)));
-    ultimoEstado = !copiaPendiente
-      ? { msg: `✓ Copiada la ${resumen}. En la app, abre la ficha → «Importar en esta ficha» y pégala: solo cambian las valoraciones.` }
-      : { msg: `Leída la ${resumen}, pero el navegador no ha dejado copiarla sola: pulsa «Copiar al portapapeles».`, error: true };
+    const resumen = await guardarEvaluacionCopiada(leida, T, fila.fecha);
+    ultimoEstado = await avisoCopiaEvaluacion(resumen);
   });
+}
+
+// Convierte una valoración leída de Séneca en el JSON «solo evaluación» y lo deja en exportado
+async function guardarEvaluacionCopiada(leida, T, fecha) {
+  const ambitos = [];
+  leida.objetivos.forEach((o) => {
+    let amb = ambitos.find((a) => norm(a.ambito) === norm(o.area));
+    if (!amb) { amb = { ambito: o.area, programa: '', organizacion: { organizacion: '', recursos: '' }, objetivos: [] }; ambitos.push(amb); }
+    const obj = {
+      objetivo: sinNumero(o.objetivo),
+      indicadores: o.indicadores.map((x) => sinNumero(x.texto)).filter(Boolean),
+      contenidos: [], actividades: [], competencias: [],
+    };
+    if (o.valor) obj.valoracion = { [T]: o.valor };
+    const ev = o.indicadores.filter((x) => sinNumero(x.texto)).map((x) => ({ indicador: sinNumero(x.texto), [T]: x.valor || '', observaciones: String(x.observaciones || '').trim() }))
+      .filter((e) => e[T] || e.observaciones);
+    if (ev.length) obj.evaluacion = ev;
+    amb.objetivos.push(obj);
+  });
+  exportado = { formato: 'pae-seneca', version: 1, soloEvaluacion: true, trimestre: T, alumno: '', curso: '', unidad: '', fechaElaboracion: '', fechaFinVigencia: '', ambitos };
+  chrome.storage.local.set({ exportado });
+  const nInd = leida.objetivos.reduce((n, o) => n + o.indicadores.length, 0);
+  return `evaluación del ${T} (${fecha}): ${leida.objetivos.length} objetivo(s), ${nInd} indicador(es)`;
+}
+
+async function avisoCopiaEvaluacion(resumen) {
+  copiaPendiente = !(await copiarTexto(JSON.stringify(exportado, null, 2)));
+  return !copiaPendiente
+    ? { msg: `✓ Copiada la ${resumen}. En la app, abre la ficha → «Importar en esta ficha» y pégala: solo cambian las valoraciones.` }
+    : { msg: `Leída la ${resumen}, pero el navegador no ha dejado copiarla sola: pulsa «Copiar al portapapeles».`, error: true };
+}
+
+// Copia la valoración que está abierta ahora mismo (sin navegar ni guardar)
+async function copiarValoracionAbierta(T) {
+  const { info } = await leerAhora(lectura.tabId);
+  if (!info || info.pantalla !== 'valoracion') { estado('Abre en Séneca una valoración con «Editar».', true); return; }
+  const resumen = await guardarEvaluacionCopiada(info, T, info.fecha || '');
+  ultimoEstado = await avisoCopiaEvaluacion(resumen);
+  ultimaFirma = '';
+  leer();
 }
 
 function selectorTrimestre(p) {
@@ -1179,7 +1198,12 @@ function pintarValoracion(p, info) {
   selectorTrimestre(p);
   const T = trimEval;
   p.append(el('p', 'nota', nueva ? `Valoración nueva: se elegirá el tipo «${NOMBRE_TIPO[TIPO_TRIM[T]]}».` : `Valoración ${info.tipo === 'F' ? 'final' : 'continua'} del ${info.fecha}.`));
-  if (!datos) { p.append(el('p', 'muted', 'Para rellenarla, pega primero los datos de la app.')); return; }
+  if (!nueva) {
+    p.append(boton(`⬇ Copiar esta evaluación (${T}) para la app`, () => copiarValoracionAbierta(T), true),
+      el('p', 'nota', 'Lee lo que ves en pantalla sin guardar nada. En la app: ficha del alumno → «Importar en esta ficha».'));
+    pintarExportado(p);
+  }
+  if (!datos) { p.append(el('p', 'muted', 'Para volcar aquí la evaluación de la app, pega primero sus datos.')); return; }
   const plan = planValoracion(info, T);
   p.append(el('h2', '', `Valoraciones del ${T} en la app`));
   const ul = el('ul');
