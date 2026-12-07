@@ -2,29 +2,54 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programa específico en Séneca</title>
 <link rel="stylesheet" href="panel.css">
 </head>
-<body>
-  <section id="datos">
-    <h1>Datos de la app</h1>
-    <div id="resumenDatos" class="muted">Sin datos. En la app, abre la ficha y pulsa «Copiar para Séneca».</div>
-    <div class="fila">
-      <button id="pegar">Pegar datos copiados</button>
-      <button id="verPegado" class="sec" title="Pegar a mano si el botón no funciona">A mano…</button>
-      <button id="limpiarDatos" class="sec" title="Borrar los datos pegados" hidden>Limpiar</button>
+<body data-sentido="app">
+  <header class="cabecera">
+    <div class="sentido" role="group" aria-label="¿Hacia dónde llevas los datos?">
+      <button type="button" id="sentidoApp" class="seg seg-app" data-sentido="app" aria-pressed="true">
+        <span class="seg-ruta"><span>App</span><svg class="flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14m-5-6 6 6-6 6"/></svg><span>Séneca</span></span>
+        <span class="seg-sub">Rellenar Séneca</span>
+      </button>
+      <button type="button" id="sentidoSeneca" class="seg seg-seneca" data-sentido="seneca" aria-pressed="false">
+        <span class="seg-ruta"><span>Séneca</span><svg class="flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14m-5-6 6 6-6 6"/></svg><span>App</span></span>
+        <span class="seg-sub">Copiar a la app</span>
+      </button>
     </div>
-    <textarea id="manual" rows="4" hidden placeholder="Pega aquí (Ctrl+V) lo copiado en la app y pulsa fuera"></textarea>
-  </section>
+    <p id="explicaSentido" class="explica" aria-live="polite"></p>
+  </header>
 
-  <section>
-    <div class="fila sep">
-      <h1 id="tituloPantalla">Pantalla de Séneca</h1>
-      <button id="leer" class="sec">↻ Leer</button>
-    </div>
-    <div id="pantalla" class="muted">Abre en Séneca una pantalla del programa específico.</div>
-  </section>
+  <main>
+    <section id="pasoDatos" class="paso">
+      <h1 class="paso-titulo"><span class="num" aria-hidden="true">1</span>Pega los datos de la app</h1>
+      <p id="pistaDatos" class="nota">En la app, abre la ficha del alumno → <b>Más</b> → <b>Copiar para Séneca</b>. Luego pulsa aquí:</p>
+      <div id="resumenDatos" class="resumen vacio">Todavía no hay datos pegados.</div>
+      <div class="fila">
+        <button type="button" id="pegar" class="pri">Pegar datos copiados</button>
+        <button type="button" id="verPegado" class="sec" title="Pegar a mano si el botón no funciona">A mano…</button>
+        <button type="button" id="limpiarDatos" class="sec" title="Borrar los datos pegados" hidden>Limpiar</button>
+      </div>
+      <textarea id="manual" rows="4" hidden aria-label="Pega aquí lo copiado en la app" placeholder="Pega aquí (Ctrl+V) lo copiado en la app y pulsa fuera"></textarea>
+    </section>
 
-  <p class="aviso">Paso a paso, la extensión solo escribe en los campos: revisa y pulsa tú <b>Aplicar</b> y <b>Aceptar</b> en Séneca. Los botones ▶ lo hacen solos (nunca «Finalizar» ni «Borrar valoración»).</p>
+    <section id="pasoSeneca" class="paso">
+      <h1 class="paso-titulo"><span class="num" id="numSeneca" aria-hidden="true">2</span><span id="tituloPaso">Rellena Séneca</span></h1>
+      <div class="donde">
+        <span class="donde-txt">Estás en: <b id="tituloPantalla">—</b></span>
+        <button type="button" id="leer" class="mini" title="Volver a leer la pantalla de Séneca">↻ Actualizar</button>
+      </div>
+      <div id="pantalla"></div>
+    </section>
+
+    <section id="pasoApp" class="paso" hidden>
+      <h1 class="paso-titulo"><span class="num" aria-hidden="true">2</span>Pega en la app</h1>
+      <div id="destino"></div>
+    </section>
+  </main>
+
+  <footer id="aviso" class="aviso"></footer>
   <script src="panel.js"></script>
 </body>
 </html>

@@ -1,5 +1,6 @@
-// Panel lateral: lee la pantalla de Séneca, la compara con los datos copiados en la app
-// y rellena los campos de lo que falta. Nunca pulsa Aplicar ni Aceptar.
+// Panel lateral con dos sentidos, que se eligen arriba:
+// · App → Séneca: compara la pantalla de Séneca con los datos copiados en la app y escribe lo que falta.
+// · Séneca → App: lee el programa o la evaluación de Séneca (sin guardar nada) y lo copia para la app.
 
 const $ = (id) => document.getElementById(id);
 let datos = null; // formato 'pae-seneca' copiado desde la app
@@ -65,11 +66,13 @@ function notaSobran(diff, que) {
 
 let ultimoEstado = null;
 function estado(msg, error) {
-  ultimoEstado = { msg, error };
+  // Al repintar el mismo mensaje se conserva lo demás (pantalla, si se acaba de copiar)
+  ultimoEstado = ultimoEstado && ultimoEstado.msg === msg && ultimoEstado.error === error ? ultimoEstado : { msg, error };
   let e = $('estado');
-  if (!e) { e = el('div'); e.id = 'estado'; $('pantalla').append(e); }
+  if (!e) { e = el('div'); e.id = 'estado'; e.setAttribute('role', 'status'); $('pantalla').prepend(e); }
   e.textContent = msg;
-  e.style.color = error ? 'var(--sobra)' : 'var(--ok)';
+  e.hidden = !msg;
+  e.className = error ? 'error' : '';
 }
 
 // ─── Datos de la app ───
@@ -94,13 +97,19 @@ function cargarDatos(texto) {
 function pintarResumen() {
   const r = $('resumenDatos');
   $('limpiarDatos').hidden = !datos;
+  // Un único botón principal: «Pegar» lo es solo mientras no hay datos
+  $('pegar').className = datos ? 'mini' : 'pri';
+  $('verPegado').className = datos ? 'mini' : 'sec';
+  $('limpiarDatos').className = 'mini';
+  $('pegar').textContent = datos ? 'Pegar otros datos' : 'Pegar datos copiados';
+  $('pistaDatos').hidden = !!datos;
   if (!datos) {
-    r.className = 'muted';
-    r.textContent = 'Sin datos. En la app, abre la ficha y pulsa «Copiar para Séneca».';
+    r.className = 'resumen vacio';
+    r.textContent = 'Todavía no hay datos pegados.';
     return;
   }
   const nObj = datos.ambitos.reduce((n, a) => n + a.objetivos.length, 0);
-  r.className = '';
+  r.className = 'resumen';
   const conEval = ['1T', '2T', '3T'].filter((t) => datos.ambitos.some((a) => a.objetivos.some((o) => (o.valoracion && o.valoracion[t]) || (o.evaluacion || []).some((e) => e[t]))));
   r.textContent = `${datos.alumno || 'Alumno/a'}${datos.curso ? ' · ' + datos.curso : ''} — ${datos.ambitos.length} ámbitos, ${nObj} objetivos`
     + (conEval.length ? ` · evaluación ${conEval.join(', ')}` : '') + (datos.soloEvaluacion ? ' (solo evaluación)' : '');
@@ -121,8 +130,8 @@ function avisoPegado(err) {
   pintarResumen();
   if (!err) return;
   const r = $('resumenDatos');
-  r.className = 'muted';
-  r.textContent = '⚠ ' + err + (datos ? ' Se mantienen los datos anteriores: ' + r.textContent : '');
+  r.className = 'resumen error';
+  r.textContent = err + (datos ? ' Se mantienen los datos anteriores: ' + r.textContent : '');
 }
 $('limpiarDatos').addEventListener('click', () => {
   datos = null;
@@ -549,7 +558,10 @@ async function automatico(pasos) {
 
 function pintarProgreso(msg) {
   const p = $('pantalla');
-  p.replaceChildren(el('p', '', '⏳ ' + msg), boton('Detener', () => { cancelar = true; }, true));
+  habilitarSentido(false);
+  const pr = el('p', 'progreso', '⏳ ' + msg);
+  pr.setAttribute('role', 'status');
+  p.replaceChildren(pr, boton('■ Detener', () => { cancelar = true; }, true));
 }
 
 const SECCIONES = [
@@ -854,8 +866,8 @@ function autoExportar() {
     const resumen = `${ambitos.length} área(s), ${nObj} objetivo(s)`;
     copiaPendiente = !(await copiarTexto(JSON.stringify(exportado, null, 2)));
     ultimoEstado = !copiaPendiente
-      ? { msg: `✓ Copiado en el portapapeles: ${resumen}. Pégalo en la app («Importar») o en la IA para editarlo.` }
-      : { msg: `Leído de Séneca (${resumen}), pero el navegador no ha dejado copiarlo solo: pulsa «Copiar al portapapeles».`, error: true };
+      ? { msg: `✓ Programa copiado: ${resumen}.`, copiado: true }
+      : { msg: `Leído de Séneca (${resumen}), pero el navegador no ha dejado copiarlo solo: pulsa «Copiar al portapapeles».`, error: true, copiado: true };
   });
 }
 
@@ -885,11 +897,11 @@ function pintarExportado(p) {
     try {
       await navigator.clipboard.writeText(JSON.stringify(exportado, null, 2));
       copiaPendiente = false;
-      ultimoEstado = { msg: '✓ Copiado. Pégalo en la app («Importar») o en la IA para editarlo.' };
+      ultimoEstado = { msg: '✓ Copiado en el portapapeles.', copiado: true };
       ultimaFirma = '';
       leer();
     } catch (e) { estado('No se pudo copiar: ' + e.message, true); }
-  }, true));
+  }));
 }
 
 let borrarSobrantes = false;
@@ -901,15 +913,7 @@ function casilla(texto, valor, onChange) {
   chk.checked = valor;
   chk.addEventListener('change', () => onChange(chk.checked));
   lbl.append(chk, document.createTextNode(' ' + texto));
-  lbl.style.display = 'block';
   return lbl;
-}
-
-function controlesPrograma(p) {
-  p.append(boton('▶ Rellenar todo el programa', () => autoPrograma()));
-  p.append(casilla('Pulsar Aceptar al terminar cada área y seguir con la siguiente', pulsarAceptar, (v) => { pulsarAceptar = v; }));
-  p.append(casilla('Corregir con «Detalle» los textos que han cambiado (mantiene la numeración)', corregirTextos, (v) => { corregirTextos = v; }));
-  p.append(casilla('Borrar en Séneca lo que no está en la app (objetivos, indicadores, contenidos, actividades y competencias)', borrarSobrantes, (v) => { borrarSobrantes = v; }));
 }
 
 // ─── Evaluación: valoraciones por trimestre ───
@@ -1138,8 +1142,8 @@ async function guardarEvaluacionCopiada(leida, T, fecha) {
 async function avisoCopiaEvaluacion(resumen) {
   copiaPendiente = !(await copiarTexto(JSON.stringify(exportado, null, 2)));
   return !copiaPendiente
-    ? { msg: `✓ Copiada la ${resumen}. En la app, abre la ficha → «Importar en esta ficha» y pégala: solo cambian las valoraciones.` }
-    : { msg: `Leída la ${resumen}, pero el navegador no ha dejado copiarla sola: pulsa «Copiar al portapapeles».`, error: true };
+    ? { msg: `✓ Copiada la ${resumen}.`, copiado: true }
+    : { msg: `Leída la ${resumen}, pero el navegador no ha dejado copiarla sola: pulsa «Copiar al portapapeles».`, error: true, copiado: true };
 }
 
 // Copia la valoración que está abierta ahora mismo (sin navegar ni guardar)
@@ -1152,134 +1156,345 @@ async function copiarValoracionAbierta(T) {
   leer();
 }
 
-function selectorTrimestre(p) {
-  p.append(el('div', 'nota', 'Trimestre:'), selector(TRIMESTRES.map((t) => [t, t + (t === trimestreCalendario() ? ' (el actual)' : '')]), trimEval, (v) => { trimEval = v; ultimaFirma = ''; leer(); }));
+// ─── Opciones del relleno automático (plegables) ───
+let verOpciones = false;
+let verPasoAPaso = false;
+
+function plegable(titulo, abierto, onToggle) {
+  const d = el('details');
+  d.open = abierto;
+  const s = el('summary');
+  if (Array.isArray(titulo)) s.append(...titulo); else s.textContent = titulo;
+  d.append(s);
+  d.addEventListener('toggle', () => onToggle(d.open));
+  return d;
 }
 
-function pintarValoraciones(p, info) {
-  $('tituloPantalla').textContent = 'Evaluación: valoraciones';
-  selectorTrimestre(p);
-  const T = trimEval;
-  const ord = valoracionesOrdenadas(info.filas);
-  p.append(el('h2', '', 'En Séneca'));
+// Casillas del modo automático; «Borrar…» marcada se ve siempre (abre el plegable y lo dice en el título)
+function opcionesAuto(p, conAceptar) {
+  const aviso = el('span', 'peligro', borrarSobrantes ? ' · borrará lo que sobra' : '');
+  const d = plegable([document.createTextNode('Opciones del relleno automático'), aviso], verOpciones || borrarSobrantes, (v) => { verOpciones = v; });
+  if (conAceptar) d.append(casilla('Pulsar Aceptar al terminar cada área y seguir con la siguiente', pulsarAceptar, (v) => { pulsarAceptar = v; }));
+  d.append(casilla('Corregir con «Detalle» los textos que han cambiado (mantiene la numeración)', corregirTextos, (v) => { corregirTextos = v; }));
+  d.append(casilla('Borrar en Séneca lo que no está en la app (objetivos, indicadores, contenidos, actividades y competencias)', borrarSobrantes, (v) => {
+    borrarSobrantes = v;
+    aviso.textContent = v ? ' · borrará lo que sobra' : '';
+  }));
+  p.append(d);
+}
+
+function controlesPrograma(p, queHace) {
+  p.append(boton('▶ Rellenar todo el programa', () => autoPrograma()));
+  p.append(el('p', 'que-hace', queHace));
+  opcionesAuto(p, true);
+}
+
+// Paso a paso: escribe en los campos y deja que la maestra revise y guarde
+function pasoAPaso(p, faltan) {
+  const d = plegable([document.createTextNode('Paso a paso (revisas y guardas tú)'), el('span', 'cuenta', faltan ? ` · faltan ${faltan}` : ' · nada que añadir')],
+    verPasoAPaso, (v) => { verPasoAPaso = v; });
+  p.append(d);
+  return d;
+}
+
+function aviso(p, texto, atencion) {
+  const d = el('div', 'aviso-pantalla' + (atencion ? ' atencion' : ''), texto);
+  p.append(d);
+  return d;
+}
+
+const FLECHA = '<svg class="flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14m-5-6 6 6-6 6"/></svg>';
+function botonCambiar(p, destino, pregunta) {
+  if (pregunta) p.append(el('p', 'nota', pregunta));
+  const b = el('button', 'cambiar cambiar-' + destino);
+  b.type = 'button';
+  b.innerHTML = destino === 'app'
+    ? '<span>Cambiar a</span><b>App</b>' + FLECHA + '<b>Séneca</b>'
+    : '<span>Cambiar a</span><b>Séneca</b>' + FLECHA + '<b>App</b>';
+  b.addEventListener('click', () => fijarSentido(destino));
+  p.append(b);
+}
+
+// ─── Evaluación: pintado ───
+function selectorTrimestre(p, etiqueta) {
+  p.append(el('div', 'etiqueta', etiqueta));
+  const g = el('div', 'trims');
+  g.setAttribute('role', 'group');
+  g.setAttribute('aria-label', etiqueta);
+  TRIMESTRES.forEach((t) => {
+    const b = el('button', '', t);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(t === trimEval));
+    if (t === trimestreCalendario()) b.append(el('small', '', 'el actual'));
+    b.addEventListener('click', () => { trimEval = t; ultimaFirma = ''; leer(); });
+    g.append(b);
+  });
+  p.append(g);
+}
+
+function listaValoraciones(p, ord, T) {
+  p.append(el('div', 'etiqueta', 'Valoraciones en Séneca'));
   const ul = el('ul');
   if (!ord.length) ul.append(el('li', '', 'No hay valoraciones todavía.'));
   ord.forEach((f) => {
-    const li = el('li', f.trimestre ? (f.trimestre === T ? 'falta' : 'ok') : 'sobra');
+    const li = el('li', f.trimestre ? (f.trimestre === T ? 'elegida' : 'ok') : 'sobra');
     li.append(el('span', 'etq', f.trimestre || 'Sobra'), document.createTextNode(`${f.fecha} · ${f.tipo} · ${f.estado}`));
     ul.append(li);
   });
   p.append(ul, el('p', 'nota', 'Por fecha: la 1.ª es el 1T, la 2.ª el 2T y la 3.ª el 3T.'));
   if (ord.length > 3) p.append(el('p', 'nota', '⚠ Hay más de tres valoraciones: las que sobran no se tocan.'));
-
-  const plan = planLista(info.filas, T);
-  p.append(el('h2', '', `Volcar el ${T}`));
-  if (!datos) p.append(el('p', 'muted', 'Para volcar la evaluación, pega primero los datos de la app.'));
-  else if (plan.accion === 'falta') p.append(el('p', 'nota', `⚠ Falta la valoración del ${plan.falta}: vuelca antes ese trimestre.`));
-  else {
-    p.append(el('p', 'nota', plan.accion === 'editar'
-      ? `Abrirá la del ${plan.fila.fecha} con «Editar», escribirá las valoraciones de la app y pulsará Aceptar.`
-      : `Creará una nueva (+) «${NOMBRE_TIPO[plan.tipo]}» con fecha ${plan.fecha}, escribirá las valoraciones de la app y pulsará Aceptar.`));
-    if (!hayEvaluacion(T)) p.append(el('p', 'nota', `⚠ Los datos pegados no traen valoraciones del ${T}. En la app, evalúa ese trimestre y vuelve a «Copiar para Séneca».`));
-    p.append(boton(`▶ Volcar evaluación del ${T}`, () => autoVolcarEvaluacion(T)));
-  }
-  p.append(el('h2', '', 'Copiar de Séneca'));
-  if (ord.length > TRIMESTRES.indexOf(T)) {
-    p.append(boton(`⬇ Copiar evaluación del ${T} de Séneca`, () => autoCopiarEvaluacion(T), true),
-      el('p', 'nota', 'La abre con «Editar», la lee y vuelve sin guardar. Pégala en la app con «Importar en esta ficha».'));
-  } else p.append(el('p', 'nota', `No hay valoración del ${T} en Séneca para copiar.`));
-  pintarExportado(p);
 }
 
+// App → Séneca: volcar la evaluación desde la lista
+function pintarValoraciones(p, info) {
+  selectorTrimestre(p, 'Trimestre que vuelcas');
+  const T = trimEval;
+  const ord = valoracionesOrdenadas(info.filas);
+  const plan = planLista(info.filas, T);
+  if (!datos) {
+    aviso(p, 'Para volcar la evaluación, pega primero los datos de la app (paso 1).');
+  } else if (plan.accion === 'falta') {
+    aviso(p, `⚠ Falta la valoración del ${plan.falta} en Séneca: vuelca antes ese trimestre.`, true);
+  } else {
+    if (!hayEvaluacion(T)) aviso(p, `⚠ Los datos pegados no traen valoraciones del ${T}. En la app, evalúa ese trimestre y vuelve a «Copiar para Séneca».`, true);
+    p.append(boton(`▶ Volcar evaluación del ${T}`, () => autoVolcarEvaluacion(T)));
+    p.append(el('p', 'que-hace', plan.accion === 'editar'
+      ? `Abrirá la del ${plan.fila.fecha} con «Editar», escribirá las valoraciones de la app y pulsará Aceptar.`
+      : `Creará una nueva (+) «${NOMBRE_TIPO[plan.tipo]}» con fecha ${plan.fecha}, escribirá las valoraciones de la app y pulsará Aceptar.`));
+  }
+  listaValoraciones(p, ord, T);
+}
+
+// Séneca → App: copiar la evaluación desde la lista
+function pintarCopiarValoraciones(p, info) {
+  selectorTrimestre(p, 'Trimestre que copias');
+  const T = trimEval;
+  const ord = valoracionesOrdenadas(info.filas);
+  if (ord.length > TRIMESTRES.indexOf(T)) {
+    p.append(boton(`⬇ Copiar evaluación del ${T} de Séneca`, () => autoCopiarEvaluacion(T), copiaPendiente || recienCopiado()),
+      el('p', 'que-hace', 'La abre con «Editar», la lee y vuelve sin guardar.'));
+  } else aviso(p, `En Séneca no hay valoración del ${T} para copiar (hay ${ord.length}).`);
+  pintarExportado(p);
+  listaValoraciones(p, ord, T);
+}
+
+const recienCopiado = () => !!(ultimoEstado && ultimoEstado.copiado && exportado);
+const esNueva = (info) => !info.tipoBloqueado && (!info.tipo || info.tipo === '-1');
+
+// App → Séneca: rellenar la valoración abierta
 function pintarValoracion(p, info) {
-  $('tituloPantalla').textContent = 'Evaluación: detalle';
-  const nueva = !info.tipoBloqueado && (!info.tipo || info.tipo === '-1');
+  const nueva = esNueva(info);
   if (info.tipo === 'F' && trimEval !== '3T' && !nueva) trimEval = '3T';
-  selectorTrimestre(p);
+  selectorTrimestre(p, 'Trimestre que vuelcas');
   const T = trimEval;
   p.append(el('p', 'nota', nueva ? `Valoración nueva: se elegirá el tipo «${NOMBRE_TIPO[TIPO_TRIM[T]]}».` : `Valoración ${info.tipo === 'F' ? 'final' : 'continua'} del ${info.fecha}.`));
-  if (!nueva) {
-    p.append(boton(`⬇ Copiar esta evaluación (${T}) para la app`, () => copiarValoracionAbierta(T), true),
-      el('p', 'nota', 'Lee lo que ves en pantalla sin guardar nada. En la app: ficha del alumno → «Importar en esta ficha».'));
-    pintarExportado(p);
-  }
-  if (!datos) { p.append(el('p', 'muted', 'Para volcar aquí la evaluación de la app, pega primero sus datos.')); return; }
+  if (!datos) { aviso(p, 'Para volcar aquí la evaluación de la app, pega primero sus datos (paso 1).'); return; }
   const plan = planValoracion(info, T);
-  p.append(el('h2', '', `Valoraciones del ${T} en la app`));
+  p.append(boton(`▶ Rellenar con el ${T} y pulsar Aceptar`, () => autoVolcarEvaluacion(T)));
+  p.append(el('p', 'que-hace', 'Nunca pulsa «Finalizar» ni «Borrar valoración».'));
+  p.append(el('div', 'etiqueta', `Valoraciones del ${T} en la app`));
   const ul = el('ul');
   if (!plan.filas.length) ul.append(el('li', '', `La app no tiene valoraciones del ${T} para estos objetivos.`));
   plan.filas.forEach((f) => { const li = el('li', f.estado); li.append(el('span', 'etq', ETIQUETA_EVAL[f.estado]), document.createTextNode(f.texto)); ul.append(li); });
   p.append(ul);
   if (plan.noEnSeneca.length) p.append(el('p', 'nota', `De la app no están en Séneca: ${resumirLista(plan.noEnSeneca)}.`));
   if (plan.noEnApp.length) p.append(el('p', 'nota', `De Séneca no están en la app (no se tocan): ${resumirLista(plan.noEnApp)}.`));
-  p.append(boton(`▶ Rellenar con el ${T} y pulsar Aceptar`, () => autoVolcarEvaluacion(T)));
-  p.append(el('p', 'nota', 'Nunca pulsa «Finalizar» ni «Borrar valoración».'));
 }
 const ETIQUETA_EVAL = { ok: '✓ Igual', falta: '✎ Se escribe' };
 
+// Séneca → App: copiar la valoración abierta
+function pintarCopiarValoracion(p, info) {
+  if (esNueva(info)) {
+    aviso(p, 'Esta valoración es nueva y está vacía: no hay nada que copiar. Vuelve a la lista y abre una con «Editar».');
+    return;
+  }
+  if (info.tipo === 'F' && trimEval !== '3T') trimEval = '3T';
+  selectorTrimestre(p, '¿De qué trimestre es esta valoración?');
+  const T = trimEval;
+  p.append(el('p', 'nota', `Valoración ${info.tipo === 'F' ? 'final' : 'continua'} del ${info.fecha}.`));
+  p.append(boton(`⬇ Copiar esta evaluación (${T}) para la app`, () => copiarValoracionAbierta(T), copiaPendiente || recienCopiado()),
+    el('p', 'que-hace', 'Lee lo que ves en pantalla. No guarda nada.'));
+  pintarExportado(p);
+}
+
 function boton(texto, onClick, sec) {
-  const b = el('button', sec ? 'sec' : '', texto);
+  const b = el('button', sec ? 'sec' : 'pri', texto);
+  b.type = 'button';
   b.addEventListener('click', onClick);
   return b;
 }
 
-// ─── Pintado según la pantalla ───
+// ─── Sentido: App → Séneca (escribe) o Séneca → App (lee) ───
+let sentido = 'app';
+const NOMBRE_PANTALLA = {
+  datos: 'Datos del PE (áreas)', apartados: 'Apartados del documento', area: 'Propuesta de área', mapa: 'Mapa de relaciones',
+  valoraciones: 'Valoración continua/final (lista)', valoracion: 'Una valoración abierta', detalle: 'Detalle de un elemento',
+};
+const TEXTO_SENTIDO = {
+  app: {
+    explica: 'El panel <b>escribe en Séneca</b> lo que traes de la app.',
+    paso: 'Rellena Séneca', num: '2',
+    aviso: 'Los botones ▶ escriben y guardan en Séneca solos (pulsan Aplicar y Aceptar; nunca «Finalizar» ni «Borrar valoración»). En «Paso a paso» solo se escribe: revisas y guardas tú.',
+  },
+  seneca: {
+    explica: 'El panel <b>lee Séneca</b> y lo copia para pegarlo en la app.',
+    paso: 'Copia de Séneca', num: '1',
+    aviso: 'Este sentido solo lee: no guarda nada en Séneca. Para leer abre las pantallas y vuelve con «Volver», sin pulsar Aceptar.',
+  },
+};
+
+function fijarSentido(s, guardar = true) {
+  if (s !== 'app' && s !== 'seneca') return;
+  if (ocupado) return;
+  const cambia = s !== sentido;
+  sentido = s;
+  if (guardar) chrome.storage.local.set({ sentido: s });
+  if (cambia) ultimoEstado = null;
+  pintarSentido();
+  pintar();
+}
+
+function pintarSentido() {
+  const t = TEXTO_SENTIDO[sentido];
+  document.body.dataset.sentido = sentido;
+  $('sentidoApp').setAttribute('aria-pressed', String(sentido === 'app'));
+  $('sentidoSeneca').setAttribute('aria-pressed', String(sentido === 'seneca'));
+  $('explicaSentido').innerHTML = t.explica;
+  $('pasoDatos').hidden = sentido !== 'app';
+  $('numSeneca').textContent = t.num;
+  $('tituloPaso').textContent = t.paso;
+  $('aviso').textContent = t.aviso;
+}
+
+function habilitarSentido(si) {
+  $('sentidoApp').disabled = !si;
+  $('sentidoSeneca').disabled = !si;
+}
+
+// ─── Pintado según la pantalla y el sentido ───
 function pintar() {
   const p = $('pantalla');
   p.replaceChildren();
-  p.className = '';
-  if (!lectura) {
-    $('tituloPantalla').textContent = 'Pantalla de Séneca';
-    p.className = 'muted';
-    p.textContent = 'Abre en Séneca una de estas pantallas del programa específico: Datos del PE, Propuesta de área (Detalle), Mapa de relaciones o la Valoración continua/final (evaluación).';
+  habilitarSentido(true);
+  const info = lectura && lectura.info;
+  // Sin datos pegados, el paso 2 de App → Séneca aún no se puede hacer
+  $('pasoSeneca').classList.toggle('inactivo', sentido === 'app' && !datos && !!info && info.pantalla !== 'detalle');
+  $('tituloPantalla').textContent = info ? NOMBRE_PANTALLA[info.pantalla] || 'Séneca' : 'ninguna pantalla de Séneca';
+  if (!info) {
+    pintarSinSeneca(p);
+    pintarDestino(null);
     return;
   }
-  const info = lectura.info;
   if (ultimoEstado && ultimoEstado.pantalla && ultimoEstado.pantalla !== info.pantalla) ultimoEstado = null;
-  if (info.pantalla === 'valoraciones' || info.pantalla === 'valoracion') {
-    if (info.pantalla === 'valoraciones') pintarValoraciones(p, info); else pintarValoracion(p, info);
-    if (ultimoEstado) { ultimoEstado.pantalla = info.pantalla; estado(ultimoEstado.msg, ultimoEstado.error); }
+  if (info.pantalla === 'detalle') aviso(p, 'Estás editando un elemento. Pulsa Aceptar o Volver en Séneca y el panel seguirá.');
+  else if (sentido === 'seneca') pintarLeer(p, info);
+  else pintarEscribir(p, info);
+  if (ultimoEstado) { ultimoEstado.pantalla = info.pantalla; estado(ultimoEstado.msg, ultimoEstado.error); }
+  pintarDestino(info);
+}
+
+function pintarSinSeneca(p) {
+  if (sentido === 'seneca') {
+    aviso(p, 'Abre Séneca en esta pestaña, en el programa específico del alumno:');
+    const ul = el('ul', 'lista-pantallas');
+    ul.append(el('li', '', '«Apartados del documento» → para copiar el programa.'), el('li', '', '«Valoración continua/final» → para copiar la evaluación.'));
+    p.append(ul);
+    return;
+  }
+  aviso(p, 'Abre Séneca en esta pestaña, en una pantalla del programa específico del alumno:');
+  const ul = el('ul', 'lista-pantallas');
+  ['Datos del PE', 'Apartados del documento', 'Propuesta de área (Detalle)', 'Mapa de relaciones', 'Valoración continua/final'].forEach((t) => ul.append(el('li', '', t)));
+  p.append(ul);
+}
+
+// App → Séneca: solo acciones que escriben
+function pintarEscribir(p, info) {
+  if (info.pantalla === 'valoraciones') {
+    pintarValoraciones(p, info);
+    if (!datos) botonCambiar(p, 'seneca', '¿Quieres llevar la evaluación de Séneca a la app?');
+    return;
+  }
+  if (info.pantalla === 'valoracion') {
+    pintarValoracion(p, info);
+    if (!datos && !esNueva(info)) botonCambiar(p, 'seneca', '¿Quieres llevar esta evaluación a la app?');
     return;
   }
   if (!datos) {
-    if (info.pantalla === 'apartados') {
-      $('tituloPantalla').textContent = 'Apartados del documento';
-      p.append(boton('⬇ Copiar el programa de Séneca', () => autoExportar(), true));
-      pintarExportado(p);
-    }
-    p.append(el('p', 'muted', 'Para rellenar Séneca, pega primero los datos de la app.'));
-    if (ultimoEstado) { ultimoEstado.pantalla = info.pantalla; estado(ultimoEstado.msg, ultimoEstado.error); }
+    aviso(p, 'Primero pega los datos de la app (paso 1, arriba).');
+    if (info.pantalla === 'apartados') botonCambiar(p, 'seneca', '¿Quieres llevar el programa de Séneca a la app?');
     return;
   }
+  if (datos.soloEvaluacion) aviso(p, '⚠ Los datos pegados solo traen una evaluación: sirven en «Valoración continua/final». Para el programa, en la app usa «Copiar para Séneca».', true);
   if (info.pantalla === 'datos') pintarDatosPE(p, info);
   else if (info.pantalla === 'area') pintarArea(p, info);
   else if (info.pantalla === 'mapa') pintarMapa(p, info);
   else if (info.pantalla === 'apartados') pintarApartados(p, info);
-  if (ultimoEstado) { ultimoEstado.pantalla = info.pantalla; estado(ultimoEstado.msg, ultimoEstado.error); }
 }
 
-function pintarApartados(p, info) {
-  $('tituloPantalla').textContent = 'Apartados del documento';
-  const diff = comparar(datos.ambitos.map((a) => a.ambito), info.areas.map((x) => x.area));
-  p.append(lista(diff));
-  controlesPrograma(p);
-  p.append(el('p', 'nota', 'Entra en cada área, añade los objetivos, completa el mapa de relaciones de cada uno y vuelve, sin que toques nada. Se para con «Detener».'));
-  if (diff.faltan.length) p.append(el('p', 'nota', 'Las áreas que faltan hay que asignarlas antes en Detalle del PE.'));
-  p.append(el('h2', '', 'Copiar de Séneca'));
-  p.append(boton('⬇ Copiar el programa de Séneca', () => autoExportar(), true),
-    el('p', 'nota', 'Lee todas las áreas y objetivos (sin datos personales) para llevarlos a la app o editarlos con la IA y volver a pegarlos.'));
+// Séneca → App: solo acciones que leen
+function pintarLeer(p, info) {
+  if (info.pantalla === 'apartados') return pintarCopiarPrograma(p);
+  if (info.pantalla === 'valoraciones') return pintarCopiarValoraciones(p, info);
+  if (info.pantalla === 'valoracion') return pintarCopiarValoracion(p, info);
+  aviso(p, `Desde «${NOMBRE_PANTALLA[info.pantalla]}» no se copia nada. Para copiar, ve en Séneca a:`);
+  const ul = el('ul', 'lista-pantallas');
+  ul.append(el('li', '', '«Apartados del documento» → para copiar el programa completo.'), el('li', '', '«Valoración continua/final» → para copiar la evaluación.'));
+  p.append(ul);
+  botonCambiar(p, 'app', '¿Querías rellenar esta pantalla con lo de la app?');
+}
+
+function pintarCopiarPrograma(p) {
+  p.append(boton('⬇ Copiar el programa completo', () => autoExportar(), copiaPendiente || recienCopiado()));
+  p.append(el('p', 'que-hace', 'Abre cada área y cada objetivo, lo lee todo (sin datos personales) y vuelve. No guarda nada.'));
   pintarExportado(p);
 }
 
+// Paso 2 de Séneca → App: qué hacer en la app con lo copiado
+function pintarDestino(info) {
+  const caja = $('pasoApp');
+  const d = $('destino');
+  d.replaceChildren();
+  const copiado = recienCopiado();
+  const puedeCopiar = info && (info.pantalla === 'apartados' || info.pantalla === 'valoraciones' || (info.pantalla === 'valoracion' && !esNueva(info)));
+  caja.hidden = sentido !== 'seneca' || !(copiado || puedeCopiar);
+  if (caja.hidden) return;
+  const listo = copiado && !copiaPendiente;
+  caja.className = 'paso ' + (listo ? 'listo' : 'espera');
+  const evaluacion = copiado ? !!exportado.soloEvaluacion : info.pantalla !== 'apartados';
+  d.append(listo ? el('p', 'ahora', '✓ Copiado. Ahora en la app:') : el('p', 'nota', 'Después de copiar, en la app:'));
+  const ol = el('ol', 'ruta');
+  const paso = (...partes) => {
+    const li = el('li');
+    partes.forEach((x, i) => li.append(i % 2 ? el('b', '', x) : document.createTextNode(x)));
+    ol.append(li);
+  };
+  paso('Abre la ', 'ficha del alumno', '.');
+  paso('Pulsa ', 'Más → Importar en esta ficha…', '');
+  paso('Pega ', '(Ctrl+V)', ' y revisa.');
+  d.append(ol);
+  const nota = el('p', 'nota');
+  if (evaluacion) nota.textContent = 'Solo cambian las valoraciones y observaciones; el programa no se toca.';
+  else nota.append('¿Alumno sin ficha? En la lista de alumnos: ', el('b', '', 'Importar → Programa pegado'), '.');
+  d.append(nota);
+}
+
+// ─── App → Séneca: cada pantalla del programa ───
+function pintarApartados(p, info) {
+  const diff = comparar(datos.ambitos.map((a) => a.ambito), info.areas.map((x) => x.area));
+  controlesPrograma(p, 'Entra en cada área, añade los objetivos y su mapa de relaciones y guarda, sin que toques nada. Lo paras con «Detener».');
+  p.append(el('div', 'etiqueta', 'Áreas: app y Séneca'), lista(diff));
+  if (diff.faltan.length) p.append(el('p', 'nota', 'Las áreas que faltan hay que asignarlas antes en «Datos del PE».'));
+}
+
 function pintarDatosPE(p, info) {
-  $('tituloPantalla').textContent = 'Datos del PE: áreas';
   const diff = comparar(datos.ambitos.map((a) => a.ambito), info.asignadas);
-  p.append(lista(diff));
   const posibles = diff.faltan.filter((t) => info.disponibles.some((d) => norm(d) === norm(t)));
   const exactos = info.disponibles.filter((d) => posibles.some((t) => norm(t) === norm(d)));
   if (exactos.length) {
-    p.append(boton(`Pasar a asignadas ${exactos.length} área(s)`, () => ejecutar({ tipo: 'areas', textos: exactos }, 'Hecho. Revisa y pulsa Aceptar en Séneca.')));
-  }
+    p.append(boton(`▶ Pasar a asignadas ${exactos.length} área(s)`, () => ejecutar({ tipo: 'areas', textos: exactos }, 'Hecho. Revisa y pulsa Aceptar en Séneca.')));
+    p.append(el('p', 'que-hace', 'Las pasa a «asignadas». Después pulsa tú Aceptar en Séneca.'));
+  } else if (!diff.faltan.length) aviso(p, '✓ Todas las áreas de la app ya están asignadas. Sigue en «Apartados del documento».');
+  p.append(el('div', 'etiqueta', 'Áreas: app y Séneca'), lista(diff));
   if (diff.faltan.length > exactos.length) p.append(el('p', 'nota', 'Alguna área de la app no aparece con ese nombre en Séneca: pásala tú a mano.'));
   const n = notaSobran(diff, 'un área');
   if (n) p.append(n);
@@ -1301,24 +1516,24 @@ function elegirAmbito(info) {
   return mejor ? mejor.ambito : '';
 }
 
-function selector(opciones, valor, onChange) {
+function selector(opciones, valor, onChange, etiqueta) {
   const s = el('select');
+  if (etiqueta) s.setAttribute('aria-label', etiqueta);
   opciones.forEach(([v, t]) => { const o = el('option', '', t); o.value = v; o.selected = v === valor; s.append(o); });
   s.addEventListener('change', () => onChange(s.value));
   return s;
 }
 
 function pintarArea(p, info) {
-  $('tituloPantalla').textContent = 'Propuesta de área';
   const nombre = elegirAmbito(info);
   const amb = datos.ambitos.find((a) => a.ambito === nombre);
-  p.append(el('div', 'nota', 'Ámbito de la app:'), selector(datos.ambitos.map((a) => [a.ambito, a.ambito]), nombre, (v) => { ambitoElegido = v; ultimaFirma = ''; leer(); }));
+  p.append(el('div', 'etiqueta', 'Área de la app que corresponde'),
+    selector(datos.ambitos.map((a) => [a.ambito, a.ambito]), nombre, (v) => { ambitoElegido = v; ultimaFirma = ''; leer(); }, 'Área de la app que corresponde'));
   if (!amb) return;
 
-  controlesPrograma(p);
-  p.append(el('p', 'nota', 'Hace esta área entera (objetivos, mapa de relaciones de cada uno, título, organización y recursos) y sigue con las demás. No borra nada. O paso a paso:'));
+  controlesPrograma(p, 'Hace esta área entera (objetivos, mapa de relaciones, título, organización y recursos) y sigue con las demás.');
 
-  // Título, organización y recursos
+  // Paso a paso: título, organización y recursos, y objetivos
   const org = amb.organizacion || {};
   const campos = [
     ['D_TITULO', 'Título', amb.programa, info.titulo],
@@ -1326,7 +1541,9 @@ function pintarArea(p, info) {
     ['D_RECURSOS', 'Recursos', org.recursos, info.recursos],
   ];
   const cambian = campos.filter(([, , app, sen]) => String(app || '').trim() && norm(app) !== norm(sen));
-  p.append(el('h2', '', 'Título, organización y recursos'));
+  const diff = comparar(amb.objetivos.map((o) => o.objetivo), info.objetivos);
+  const d = pasoAPaso(p, cambian.length + diff.faltan.length);
+  d.append(el('h2', '', 'Título, organización y recursos'));
   const ul = el('ul');
   campos.forEach(([, etq, app, sen]) => {
     const vacio = !String(app || '').trim();
@@ -1336,28 +1553,26 @@ function pintarArea(p, info) {
     if (!igual) li.append(el('div', 'nota', 'App: ' + String(app).slice(0, 200)));
     ul.append(li);
   });
-  p.append(ul);
+  d.append(ul);
   if (cambian.length) {
     const valores = {};
     cambian.forEach(([id, , app]) => { valores[id] = String(app).trim(); });
-    p.append(boton(`Escribir lo de la app (${cambian.length})`, () => ejecutar({ tipo: 'campos', valores }, 'Escrito (fondo amarillo). Revisa y pulsa Aceptar en Séneca.')));
+    d.append(boton(`Escribir lo de la app (${cambian.length})`, () => ejecutar({ tipo: 'campos', valores }, 'Escrito (fondo amarillo). Revisa y pulsa Aceptar en Séneca.'), true));
   }
 
-  // Objetivos
-  p.append(el('h2', '', 'Objetivos'));
-  const diff = comparar(amb.objetivos.map((o) => o.objetivo), info.objetivos);
-  p.append(lista(diff));
+  d.append(el('h2', '', 'Objetivos'));
+  d.append(lista(diff));
   if (diff.faltan.length) {
-    p.append(boton(`Añadir ${diff.faltan.length} objetivo(s) que faltan`, async () => {
+    d.append(boton(`Añadir ${diff.faltan.length} objetivo(s) que faltan`, async () => {
       // Séneca exige el título antes de Aplicar
       if (!info.titulo.trim()) await ejecutar({ tipo: 'campos', valores: { D_TITULO: String(amb.programa || '').trim() || amb.ambito } }, '');
       ejecutar({ tipo: 'lista', num: 'N_OBJ', td: 'TD_OBJ', aplicar: 'BOTON_APLICAR_OBJ', textos: diff.faltan },
         'Escritos. Revisa y pulsa Aplicar en Séneca.');
-    }));
+    }, true));
   }
   const n = notaSobran(diff, 'un objetivo');
-  if (n) p.append(n);
-  p.append(el('p', 'nota', 'Después, abre cada objetivo con «Mapa de relaciones» para sus indicadores, contenidos, actividades y competencias.'));
+  if (n) d.append(n);
+  d.append(el('p', 'nota', 'Después, abre cada objetivo con «Mapa de relaciones» para sus indicadores, contenidos, actividades y competencias.'));
 }
 
 function todosLosObjetivos() {
@@ -1367,63 +1582,71 @@ function todosLosObjetivos() {
 }
 
 function pintarMapa(p, info) {
-  $('tituloPantalla').textContent = 'Mapa de relaciones';
   const todos = todosLosObjetivos();
   const delSeneca = norm(sinNumero(info.objetivo));
-  let actual = todos.find((x) => x.clave === objetivoElegido) || todos.find((x) => norm(x.obj.objetivo) === delSeneca);
-  if (!info.objetivo) { p.append(boton('▶ Rellenar todos los objetivos', () => autoMapa())); return; }
-  if (!todos.find((x) => x.clave === objetivoElegido) && !actual) {
-    p.append(el('p', 'nota', 'El objetivo de Séneca no coincide con ninguno de la app. Elige cuál es:'));
-  }
+  const actual = todos.find((x) => x.clave === objetivoElegido) || todos.find((x) => norm(x.obj.objetivo) === delSeneca);
   p.append(boton('▶ Rellenar todos los objetivos', () => autoMapa()),
-    casilla('Corregir con «Detalle» los textos que han cambiado', corregirTextos, (v) => { corregirTextos = v; }),
-    casilla('Borrar también lo que no está en la app', borrarSobrantes, (v) => { borrarSobrantes = v; }),
-    el('p', 'nota', 'Recorre cada objetivo del desplegable y aplica los indicadores, contenidos, actividades y competencias que faltan. O este objetivo paso a paso:'));
-  p.append(el('div', 'nota', 'Objetivo de la app:'), selector([['', '—']].concat(todos.map((x) => [x.clave, x.etiqueta])), actual ? actual.clave : '', (v) => { objetivoElegido = v; ultimaFirma = ''; leer(); }));
-  if (!actual) return;
-  const o = actual.obj;
+    el('p', 'que-hace', 'Recorre cada objetivo del desplegable y aplica los indicadores, contenidos, actividades y competencias que faltan.'));
+  opcionesAuto(p, false);
+  if (!info.objetivo) return;
 
   const secciones = [
-    ['Indicadores', o.indicadores, info.indicadores, { num: 'N_IND', td: 'TD_IND', aplicar: 'BOTON_APLICAR_IND', pestanna: 'Indicadores evaluación' }, 'un indicador'],
-    ['Contenidos', o.contenidos, info.contenidos, { num: 'N_CONT', td: 'TD_CONT', aplicar: 'BOTON_APLICAR_CONT', pestanna: 'Contenidos' }, 'un contenido'],
-    ['Actividades y tareas', o.actividades, info.actividades, { num: 'N_ACT', td: 'TD_ACT', aplicar: 'BOTON_APLICAR_ACT', pestanna: 'Actividades y Tareas' }, 'una actividad'],
+    ['Indicadores', 'indicadores', { num: 'N_IND', td: 'TD_IND', aplicar: 'BOTON_APLICAR_IND', pestanna: 'Indicadores evaluación' }, 'un indicador'],
+    ['Contenidos', 'contenidos', { num: 'N_CONT', td: 'TD_CONT', aplicar: 'BOTON_APLICAR_CONT', pestanna: 'Contenidos' }, 'un contenido'],
+    ['Actividades y tareas', 'actividades', { num: 'N_ACT', td: 'TD_ACT', aplicar: 'BOTON_APLICAR_ACT', pestanna: 'Actividades y Tareas' }, 'una actividad'],
   ];
-  secciones.forEach(([titulo, app, sen, cfg, que]) => {
-    p.append(el('h2', '', titulo));
-    const diff = comparar(app || [], sen);
-    p.append(lista(diff));
+  const o = actual && actual.obj;
+  const diffs = o ? secciones.map(([, clave]) => comparar(o[clave] || [], info[clave])) : [];
+  const diffC = o ? comparar(o.competencias || [], info.competencias) : null;
+  const faltan = o ? diffs.reduce((n, x) => n + x.faltan.length, 0) + diffC.faltan.length : 0;
+  const d = pasoAPaso(p, faltan);
+  if (!actual) d.open = true;
+  if (!todos.find((x) => x.clave === objetivoElegido) && !actual) {
+    d.append(el('p', 'nota', 'El objetivo de Séneca no coincide con ninguno de la app. Elige cuál es:'));
+  }
+  d.append(el('div', 'etiqueta', 'Objetivo de la app'), selector([['', '—']].concat(todos.map((x) => [x.clave, x.etiqueta])), actual ? actual.clave : '', (v) => { objetivoElegido = v; ultimaFirma = ''; leer(); }, 'Objetivo de la app'));
+  if (!actual) return;
+
+  secciones.forEach(([titulo, , cfg, que], i) => {
+    d.append(el('h2', '', titulo));
+    const diff = diffs[i];
+    d.append(lista(diff));
     if (diff.faltan.length) {
-      p.append(boton(`Añadir ${diff.faltan.length} que faltan`, () => ejecutar(
+      d.append(boton(`Añadir ${diff.faltan.length} que faltan`, () => ejecutar(
         Object.assign({ tipo: 'lista', textos: diff.faltan }, cfg),
-        `Escritos en «${cfg.pestanna}». Revisa y pulsa Aplicar en Séneca.`)));
+        `Escritos en «${cfg.pestanna}». Revisa y pulsa Aplicar en Séneca.`), true));
     }
     const n = notaSobran(diff, que);
-    if (n) p.append(n);
+    if (n) d.append(n);
   });
 
-  p.append(el('h2', '', 'Competencias'));
-  const diffC = comparar(o.competencias || [], info.competencias);
-  p.append(lista(diffC));
-  const siguiente = diffC.faltan.find((c) => info.compDisponibles.some((d) => norm(d) === norm(c)));
+  d.append(el('h2', '', 'Competencias'));
+  d.append(lista(diffC));
+  const siguiente = diffC.faltan.find((c) => info.compDisponibles.some((x) => norm(x) === norm(c)));
   if (siguiente) {
-    const exacto = info.compDisponibles.find((d) => norm(d) === norm(siguiente));
-    p.append(boton(`Seleccionar «${exacto}»`, () => ejecutar(
+    const exacto = info.compDisponibles.find((x) => norm(x) === norm(siguiente));
+    d.append(boton(`Seleccionar «${exacto}»`, () => ejecutar(
       { tipo: 'competencia', texto: exacto, pestanna: 'Contribución competencias' },
-      'Seleccionada. Pulsa Aplicar en Séneca y vuelve aquí para la siguiente.')));
+      'Seleccionada. Pulsa Aplicar en Séneca y vuelve aquí para la siguiente.'), true));
   }
-  if (diffC.faltan.length && !siguiente) p.append(el('p', 'nota', 'Las competencias que faltan no aparecen con ese nombre en la lista de Séneca.'));
+  if (diffC.faltan.length && !siguiente) d.append(el('p', 'nota', 'Las competencias que faltan no aparecen con ese nombre en la lista de Séneca.'));
   const n = notaSobran(diffC, 'una competencia');
-  if (n) p.append(n);
+  if (n) d.append(n);
 }
 
 // ─── Arranque ───
 $('leer').addEventListener('click', () => { ultimaFirma = ''; leer(); });
+$('sentidoApp').addEventListener('click', () => fijarSentido('app'));
+$('sentidoSeneca').addEventListener('click', () => fijarSentido('seneca'));
 chrome.tabs.onActivated.addListener(() => leer());
 chrome.tabs.onUpdated.addListener((id, cambio) => { if (cambio.status === 'complete') leer(); });
 setInterval(() => { if (document.visibilityState === 'visible') leer(); }, 3000);
 
-chrome.storage.local.get(['datos', 'exportado'], (d) => {
+pintarSentido();
+pintarResumen();
+chrome.storage.local.get(['datos', 'exportado', 'sentido'], (d) => {
   if (d.datos) { datos = d.datos; pintarResumen(); }
   if (d.exportado) exportado = d.exportado;
+  if (d.sentido === 'app' || d.sentido === 'seneca') { sentido = d.sentido; pintarSentido(); }
   leer();
 });
