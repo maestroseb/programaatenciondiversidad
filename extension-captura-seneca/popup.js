@@ -53,7 +53,17 @@ $('capturar').addEventListener('click', async () => {
 function capturarMarco(nombres) {
   const MAX_HTML = 400000;
   const escapar = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const patrones = nombres.map((n) => new RegExp(escapar(n), 'gi'));
+  // Además de los nombres escritos a mano, se detectan en la página el del alumno y el del usuario conectado
+  const detectados = [...document.querySelectorAll('[id^="NOMAPE"], [data-name^="NOMAPE"], [id^="FECNAC"], [data-name^="FECNAC"], .info-perfil strong, .clipboard-copy strong')]
+    .map((x) => (x.value || x.textContent || '').replace(/\s+/g, ' ').trim())
+    .filter((t) => t.length > 3);
+  const partes = [];
+  detectados.forEach((t) => {
+    partes.push(t);
+    // «Apellidos, Nombre»: también cada mitad por separado
+    t.split(',').map((x) => x.trim()).filter((x) => x.length > 3).forEach((x) => partes.push(x));
+  });
+  const patrones = nombres.concat(partes).map((n) => new RegExp(escapar(n), 'gi'));
   const ocultar = (s) => {
     if (!s) return s;
     let r = s;
@@ -158,6 +168,18 @@ function capturarMarco(nombres) {
     if (!['checkbox', 'radio', 'button', 'submit', 'image'].includes(el.type)) el.setAttribute('value', '');
   });
   copia.querySelectorAll('textarea').forEach((el) => (el.textContent = ''));
+  // Datos personales que Séneca muestra como texto (no en campos): se vacían en la copia.
+  // 1) Lo que va tras una etiqueta de dato personal dentro del mismo grupo («Nombre y apellidos:», «Fecha de nacimiento:»…)
+  const PERSONAL = /nombre|apellido|nacimiento|n\.?i\.?e|d\.?n\.?i|tutor|padre|madre|domicilio|direcci|tel[eé]fono|correo|e-?mail/i;
+  copia.querySelectorAll('label').forEach((lb) => {
+    if (!PERSONAL.test(lb.textContent)) return;
+    const grupo = lb.closest('.form-group') || lb.parentElement;
+    if (!grupo) return;
+    grupo.querySelectorAll('span, div, strong, b, p').forEach((x) => { if (!x.contains(lb) && !lb.contains(x)) x.textContent = '[oculto]'; });
+  });
+  // 2) Campos conocidos de Séneca y la caja del usuario conectado
+  copia.querySelectorAll('[id^="NOMAPE"], [data-name^="NOMAPE"], [id^="FECNAC"], [data-name^="FECNAC"], .info-perfil, .user-name, .nombre-usuario')
+    .forEach((x) => { x.textContent = '[oculto]'; });
   copia.querySelectorAll('style, link[rel=stylesheet]').forEach((el) => el.remove());
   let html = ocultar(copia.outerHTML).replace(/(\?|&amp;|&)([\w.-]+)=[^&"'\s]*/g, '$1$2=');
   const truncado = html.length > MAX_HTML;
