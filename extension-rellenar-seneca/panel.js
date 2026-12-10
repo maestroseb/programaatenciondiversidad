@@ -115,6 +115,8 @@ function pintarResumen() {
   const conEval = ['1T', '2T', '3T'].filter((t) => datos.ambitos.some((a) => a.objetivos.some((o) => (o.valoracion && o.valoracion[t]) || (o.evaluacion || []).some((e) => e[t]))));
   r.textContent = `${datos.alumno || 'Alumno/a'}${datos.curso ? ' · ' + datos.curso : ''} — ${datos.ambitos.length} ámbitos, ${nObj} objetivos`
     + (conEval.length ? ` · evaluación ${conEval.join(', ')}` : '') + (datos.soloEvaluacion ? ' (solo evaluación)' : '');
+  const fechas = TRIMESTRES.filter((t) => fechaCurso(t)).map((t) => `${t} ${fechaCurso(t)}`);
+  if (fechas.length) r.textContent += ` · fechas del curso: ${fechas.join(', ')}`;
 }
 
 $('pegar').addEventListener('click', async () => {
@@ -201,7 +203,8 @@ function leerPantalla() {
       return { k, area, objetivo: limpio(span ? span.textContent : ''), valor: s.value, indicadores };
     });
     const tipo = g('C_TIPOVAL');
-    return { pantalla: 'valoracion', tipo: tipo.value, tipoBloqueado: !!tipo.disabled, fecha: g('F_VALORACION').value, objetivos };
+    const fecha = g('F_VALORACION');
+    return { pantalla: 'valoracion', tipo: tipo.value, tipoBloqueado: !!tipo.disabled, fecha: fecha.value, fechaBloqueada: !!(fecha.disabled || fecha.readOnly), objetivos };
   }
   // Evaluación: lista de valoraciones (Fecha · Tipo · Estado), con botón + nuevo
   const titulos = [...document.querySelectorAll('h1')].map((h) => h.textContent);
@@ -673,6 +676,7 @@ function pintarResultado() {
     linea('Qué', r.que);
     linea('Alumno/a', r.alumno);
     linea('Trimestre', r.trimestre);
+    linea('Fecha', r.fecha);
     linea('Datos', r.cifras);
   } else {
     linea('Paró en', r.paso || 'al empezar');
@@ -1087,11 +1091,39 @@ function valoracionesOrdenadas(filas) {
     .map((f, i) => ({ ...f, trimestre: TRIMESTRES[i] || '' }));
 }
 
-// Qué hará «Volcar» en el trimestre T: editar la que hay, crear una nueva o parar
-function planLista(filas, T) {
+// Fecha del curso para el trimestre T (la misma para todos los alumnos) si la trae la app en «fechasValoracion»
+function fechaCurso(T) {
+  const d = leerFecha(datos && datos.fechasValoracion && typeof datos.fechasValoracion === 'object' ? datos.fechasValoracion[T] : '');
+  return d ? fechaSeneca(d) : null;
+}
+
+// ¿La fecha f deja la valoración del trimestre n (1, 2 o 3) en su sitio? Debe ir estrictamente después de la
+// anterior y antes de la siguiente (a igual fecha el orden dependería de la tabla). Devuelve el problema o ''.
+function rompeOrden(ord, n, f) {
+  const t = leerFecha(f).getTime();
+  const prev = ord[n - 2];
+  const next = ord[n];
+  if (prev && prev.t >= t) return `la del ${prev.trimestre} es del ${prev.fecha}`;
+  if (next && next.t <= t) return `la del ${next.trimestre} es del ${next.fecha}`;
+  return '';
+}
+
+// Qué hará «Volcar» en el trimestre T: editar la que hay, crear una nueva o parar.
+// Con fecha del curso (fija): la nueva se crea con ella y la existente se cambia a ella, salvo que rompa el orden.
+function planLista(filas, T, fija = fechaCurso(T)) {
   const ord = valoracionesOrdenadas(filas);
   const n = TRIMESTRES.indexOf(T) + 1;
-  if (ord.length >= n) return { accion: 'editar', fila: ord[n - 1], ord };
+  const desorden = (problema) => ({ accion: 'desorden', ord, fija, motivo: `La fecha del ${T} que trae la app (${fija}) desordenaría las valoraciones: ${problema}. Cámbiala en la app (Ajustes → Fechas de evaluación) o corrige las fechas en Séneca.` });
+  if (ord.length >= n) {
+    const fila = ord[n - 1];
+    if (!fija || leerFecha(fija).getTime() === fila.t) return { accion: 'editar', fila, ord, fija };
+    const problema = rompeOrden(ord, n, fija);
+    return problema ? desorden(problema) : { accion: 'editar', fila, ord, fija, fechaNueva: fija };
+  }
+  if (ord.length === n - 1 && fija) {
+    const problema = rompeOrden(ord, n, fija);
+    return problema ? desorden(problema) : { accion: 'crear', tipo: TIPO_TRIM[T], fecha: fija, ord, fija };
+  }
   if (ord.length === n - 1) {
     // La fecha nueva es la de hoy; si la última es de hoy o posterior, el día siguiente a esa (para no cambiar el orden)
     let d = new Date();
@@ -1177,9 +1209,13 @@ function informeValoracion(plan) {
 async function rellenarYAceptar(T, avance, cabecera, minimo) {
   let info = (await leerAhora(lectura.tabId)).info;
   if (cabecera) {
-    avance(`${T}: tipo ${NOMBRE_TIPO[cabecera.tipo]} y fecha ${cabecera.fecha}…`);
+    avance(cabecera.tipo ? `${T}: tipo ${NOMBRE_TIPO[cabecera.tipo]} y fecha ${cabecera.fecha}…` : `${T}: fecha ${cabecera.fecha}…`);
     await accionAuto({ tipo: 'valoracion', cabecera });
-    info = await esperar((i) => i.pantalla === 'valoracion' && i.tipo === cabecera.tipo && i.objetivos.length > 0, 'los objetivos de la valoración nueva');
+    info = await esperar((i) => i.pantalla === 'valoracion' && (!cabecera.tipo || i.tipo === cabecera.tipo) && i.objetivos.length > 0, 'los objetivos de la valoración');
+    const puesta = leerFecha(info.fecha);
+    if (cabecera.fecha && (!puesta || puesta.getTime() !== leerFecha(cabecera.fecha).getTime())) {
+      throw new Error(`Séneca no ha aceptado la fecha ${cabecera.fecha} (se ve «${info.fecha || 'vacía'}»). No se ha guardado nada.`);
+    }
   }
   if (!info.objetivos.length) throw new Error('La valoración no muestra objetivos.');
   const plan = planValoracion(info, T);
@@ -1211,12 +1247,13 @@ function autoVolcarEvaluacion(T) {
   automatico(async (avance) => resumenVolcado(T, await volcarEvaluacion(T, avance)));
 }
 
-function resumenVolcado(T, { plan, como }, alumno) {
-  ultimoEstado = { msg: `✓ Evaluación del ${T} guardada en Séneca (${como}): ` + informeValoracion(plan) };
+function resumenVolcado(T, { plan, como, fecha, nota }, alumno) {
+  ultimoEstado = { msg: `✓ Evaluación del ${T} guardada en Séneca (${como}): ` + informeValoracion(plan) + (nota ? ' ' + nota : '') };
+  const sinPareja = plan.noEnSeneca.length || plan.noEnApp.length ? 'Hay elementos sin pareja: mira el detalle debajo.' : '';
   return {
-    que: 'Evaluación: App → Séneca', alumno: alumno || alumnoDatos(), trimestre: `${T} (${como})`,
+    que: 'Evaluación: App → Séneca', alumno: alumno || alumnoDatos(), trimestre: `${T} (${como})`, fecha,
     cifras: `${plan.nObj} objetivo(s) y ${plan.nInd} indicador(es) valorados · ${plan.cambios} cambio(s)`,
-    nota: plan.noEnSeneca.length || plan.noEnApp.length ? 'Hay elementos sin pareja: mira el detalle debajo.' : '',
+    nota: [nota, sinPareja].filter(Boolean).join(' '),
   };
 }
 
@@ -1226,30 +1263,48 @@ async function volcarEvaluacion(T, avance) {
   let cabecera = null;
   let minimo = 1;
   let como = '';
+  let fecha = '';
+  let nota = '';
+  const delCurso = (f, fija) => (fija && f === fija ? `${f} (la del curso)` : f);
   if (info && info.pantalla === 'valoraciones') {
     const plan = planLista(info.filas, T);
     if (plan.accion === 'falta') throw new Error(`Falta la valoración del ${plan.falta} en Séneca: vuelca antes ese trimestre (no se crea la del ${T} para no desordenarlas).`);
+    if (plan.accion === 'desorden') throw new Error(plan.motivo + ' No se ha escrito nada.');
     minimo = TRIMESTRES.indexOf(T) + 1;
     if (plan.accion === 'editar') {
       avance(`${T}: abriendo la valoración del ${plan.fila.fecha}…`);
-      await abrirDesdeMenu(`showOpciones(${plan.fila.fila})`, 'Editar', 'valoracion', 'abrir la valoración con Editar');
+      const abierta = await abrirDesdeMenu(`showOpciones(${plan.fila.fila})`, 'Editar', 'valoracion', 'abrir la valoración con Editar');
       como = `editada la del ${plan.fila.fecha}`;
+      fecha = delCurso(plan.fila.fecha, plan.fija);
+      if (plan.fechaNueva) {
+        if (abierta && !abierta.fechaBloqueada) {
+          cabecera = { fecha: plan.fechaNueva };
+          como += `, con la fecha cambiada al ${plan.fechaNueva}`;
+          fecha = delCurso(plan.fechaNueva, plan.fija);
+        } else nota = `Séneca no deja cambiar la fecha de esta valoración: sigue con la del ${plan.fila.fecha} (la del curso es ${plan.fechaNueva}).`;
+      }
     } else {
       avance(`${T}: creando una valoración nueva…`);
       await accionAuto({ tipo: 'boton', funcion: 'nuevo' });
       await esperar((i) => i.pantalla === 'valoracion', 'abrir una valoración nueva');
       cabecera = { tipo: plan.tipo, fecha: plan.fecha };
       como = `nueva, ${NOMBRE_TIPO[plan.tipo]} con fecha ${plan.fecha}` + (plan.fechaCambiada ? ' (la anterior es de hoy o posterior, y la nueva tiene que ir detrás)' : '');
+      fecha = delCurso(plan.fecha, plan.fija);
     }
   } else if (info && info.pantalla === 'valoracion') {
-    // Desde el detalle abierto: si es nueva, se elige el tipo del trimestre y se deja la fecha que traiga
+    // Desde el detalle abierto: si es nueva, se elige el tipo del trimestre y la fecha del curso (o la que traiga)
     if (!info.tipoBloqueado && (!info.tipo || info.tipo === '-1')) {
-      cabecera = { tipo: TIPO_TRIM[T], fecha: info.fecha || fechaSeneca(new Date()) };
+      const fija = fechaCurso(T);
+      cabecera = { tipo: TIPO_TRIM[T], fecha: fija || info.fecha || fechaSeneca(new Date()) };
       como = `nueva, ${NOMBRE_TIPO[cabecera.tipo]}`;
-    } else como = 'la abierta';
+      fecha = delCurso(cabecera.fecha, fija);
+    } else {
+      como = 'la abierta';
+      fecha = info.fecha;
+    }
   } else throw new Error('Empieza desde la lista de valoraciones o desde una valoración abierta.');
   const plan = await rellenarYAceptar(T, avance, cabecera, minimo);
-  return { plan, como };
+  return { plan, como, fecha, nota };
 }
 
 // Copiar de Séneca la valoración del trimestre T: Editar → leer → Volver (sin guardar)
@@ -1656,12 +1711,15 @@ function pintarValoraciones(p, info) {
     aviso(p, 'Para volcar la evaluación, pega primero los datos de la app (paso 1).');
   } else if (plan.accion === 'falta') {
     aviso(p, `⚠ Falta la valoración del ${plan.falta} en Séneca: vuelca antes ese trimestre.`, true);
+  } else if (plan.accion === 'desorden') {
+    aviso(p, '⚠ ' + plan.motivo, true);
   } else {
     if (!hayEvaluacion(T)) aviso(p, `⚠ Los datos pegados no traen valoraciones del ${T}. En la app, evalúa ese trimestre y vuelve a «Copiar para Séneca».`, true);
     p.append(boton(`▶ Volcar evaluación del ${T}`, () => autoVolcarEvaluacion(T)));
+    const curso = plan.fija ? ' (la del curso)' : '';
     p.append(el('p', 'que-hace', plan.accion === 'editar'
-      ? `Abrirá la del ${plan.fila.fecha} con «Editar», escribirá las valoraciones de la app y pulsará Aceptar.`
-      : `Creará una nueva (+) «${NOMBRE_TIPO[plan.tipo]}» con fecha ${plan.fecha}, escribirá las valoraciones de la app y pulsará Aceptar.`));
+      ? `Abrirá la del ${plan.fila.fecha} con «Editar», ` + (plan.fechaNueva ? `cambiará su fecha al ${plan.fechaNueva}${curso} si Séneca lo permite, ` : '') + 'escribirá las valoraciones de la app y pulsará Aceptar.'
+      : `Creará una nueva (+) «${NOMBRE_TIPO[plan.tipo]}» con fecha ${plan.fecha}${curso}, escribirá las valoraciones de la app y pulsará Aceptar.`));
   }
   listaValoraciones(p, ord, T);
 }
@@ -1688,7 +1746,8 @@ function pintarValoracion(p, info) {
   if (info.tipo === 'F' && trimEval !== '3T' && !nueva) trimEval = '3T';
   selectorTrimestre(p, 'Trimestre que vuelcas');
   const T = trimEval;
-  p.append(el('p', 'nota', nueva ? `Valoración nueva: se elegirá el tipo «${NOMBRE_TIPO[TIPO_TRIM[T]]}».` : `Valoración ${info.tipo === 'F' ? 'final' : 'continua'} del ${info.fecha}.`));
+  const fija = fechaCurso(T);
+  p.append(el('p', 'nota', nueva ? `Valoración nueva: se elegirá el tipo «${NOMBRE_TIPO[TIPO_TRIM[T]]}»` + (fija ? ` y la fecha ${fija} (la del curso).` : '.') : `Valoración ${info.tipo === 'F' ? 'final' : 'continua'} del ${info.fecha}.`));
   if (!datos) { aviso(p, 'Para volcar aquí la evaluación de la app, pega primero sus datos (paso 1).'); return; }
   const plan = planValoracion(info, T);
   p.append(boton(`▶ Rellenar con el ${T} y pulsar Aceptar`, () => autoVolcarEvaluacion(T)));
