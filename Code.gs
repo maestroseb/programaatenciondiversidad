@@ -1078,7 +1078,10 @@ function saveStudentData(payload) {
     // Primero se escriben los datos nuevos y después se limpia lo que sobra: la hoja nunca queda vacía
     writeSheetValues_(sheet, fullRows);
 
-    formatStudentSheet_(sheet, rows, isNewSheet);
+    // El formato depende solo del tipo de cada fila: si la estructura no cambia, no se vuelve a aplicar
+    if (isNewSheet || !prevValues || layoutKey_(prevValues) !== layoutKey_(rows)) {
+      formatStudentSheet_(sheet, rows, isNewSheet);
+    }
     if (isRename) removeIndiceRow_(ss, originalName);
     updateIndiceIn_(ss, data.studentName, data.course, 'PE', areaNames, docentesStr, pe.unidad, pe.fechaFinVigencia);
     return { success: true, message: 'Datos guardados correctamente', updatedAt: newUpdatedAt, updatedBy: userEmail };
@@ -1131,6 +1134,13 @@ function readSheetValues_(sheet) {
 
 // Escribe los valores y DESPUÉS borra lo que sobre por debajo o a la derecha. Si algo falla
 // a mitad, la pestaña conserva datos: nunca se queda vacía (antes se hacía clear() primero).
+// Huella de la estructura de una ficha: el TIPO (columna B) de cada fila, que es lo que decide su formato
+function layoutKey_(values) {
+  const tipos = (values || []).map(function(r) { return String((r && r[1]) || '').trim().toUpperCase(); });
+  while (tipos.length && !tipos[tipos.length - 1]) tipos.pop();
+  return tipos.join('|');
+}
+
 function writeSheetValues_(sheet, values) {
   const n = values.length;
   if (!n) return;
@@ -1757,9 +1767,12 @@ function updateIndiceIn_(ss, name, course, program, area, docentesStr, unidad, f
   const sheet = getOrCreateIndiceIn_(ss);
   const data = sheet.getDataRange().getValues();
   const row = [name, course, program, area, docentesStr || '', unidad || ''].map(safeCell_).concat([finVigencia ? "'" + finVigencia : '']);
+  const comoTexto = function(v) { return String(v === null || v === undefined ? '' : v).replace(/^'/, '').trim(); };
   for (let i = 1; i < data.length; i++) {
     if (String(data[i][0]).trim() === name.trim()) {
-      sheet.getRange(i + 1, 1, 1, row.length).setValues([row]);
+      // Solo se escribe si algo ha cambiado (la mayoría de guardados no tocan el Índice)
+      const igual = row.every(function(v, j) { return comoTexto(v) === comoTexto(data[i][j]); });
+      if (!igual) sheet.getRange(i + 1, 1, 1, row.length).setValues([row]);
       return;
     }
   }
