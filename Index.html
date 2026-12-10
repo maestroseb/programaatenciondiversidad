@@ -2204,6 +2204,24 @@
     .comp-dlg-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 12px 20px; background: var(--gris-50); }
     .comp-dlg-cuenta { font-size: var(--fs-md); font-weight: 600; color: var(--gris-600); }
 
+    /* Versiones anteriores (mismo esqueleto que el selector de competencias; hoja inferior en móvil) */
+    .modal-box-vers { max-width: 560px; }
+    .vers-list { flex: 1 1 auto; overflow-y: auto; min-height: 96px; }
+    .vers-msg { display: flex; align-items: center; gap: 8px; padding: 24px 20px; font-size: var(--fs-lg); color: var(--gris-600); line-height: 1.5; }
+    .vers-msg svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .vers-ul { list-style: none; margin: 0; padding: 0; }
+    .vers-item { display: flex; align-items: center; gap: 12px; padding: 10px 16px 10px 20px; border-bottom: 1px solid var(--gris-200); }
+    .vers-item:last-child { border-bottom: 0; }
+    .vers-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .vers-fecha { font-size: var(--fs-lg); font-weight: 700; color: var(--c-heading); }
+    .vers-meta { font-size: var(--fs-md); color: var(--gris-700); line-height: 1.4; }
+    .vers-por { font-size: var(--fs-sm, 12px); color: var(--gris-600); line-height: 1.4; overflow-wrap: anywhere; }
+    .vers-item .modal-btn { flex-shrink: 0; min-height: 40px; padding: 8px 16px; }
+    .vers-meta .nowrap { white-space: nowrap; }
+    .vers-nota { font-size: var(--fs-md); color: var(--gris-600); line-height: 1.4; }
+    @media (pointer: coarse), (max-width: 600px) { .vers-item .modal-btn { min-height: 44px; } }
+    @media (max-width: 600px) { .vers-item { padding: 10px 12px 10px 16px; gap: 10px; } .vers-item .modal-btn { padding: 8px 14px; } }
+
     /* Evaluar: pie del objetivo en una fila (valoración + sugerida a la izquierda, «Siguiente…» a la derecha) */
     .obj-eval-foot { gap: 8px; margin-top: 8px; padding-top: 10px; }
     .obj-foot-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
@@ -2330,6 +2348,7 @@
       check:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
       x:         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
       info:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+      history:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>',
       loader:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/></svg>',
       chevronDown:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
       sun:       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>',
@@ -2563,6 +2582,9 @@
     function buildDraftSnapshot() {
       return {
         savedAt: Date.now(),
+        // Versión del servidor sobre la que se hicieron estos cambios (para no pisar guardados posteriores)
+        baseUpdatedAt: state.isNew ? '' : (state.expectedUpdatedAt || ''),
+        isNew: !!state.isNew,
         studentName: state.studentName || '',
         course: state.course || '',
         docentes: (state.docentes || []).slice(),
@@ -2594,7 +2616,8 @@
       try {
         syncDomFieldsToState();
         var snap = buildDraftSnapshot();
-        var key = state.isNew ? draftKeyFor('') : draftKeyFor(snap.studentName);
+        // Ficha existente: la clave es el nombre con que se abrió (aunque se esté cambiando en el campo)
+        var key = state.isNew ? draftKeyFor('') : draftKeyFor(state.selectedStudent || snap.studentName);
         localStorage.setItem(key, JSON.stringify(snap));
         draftLastSavedAt = snap.savedAt;
         updateDraftIndicator();
@@ -2723,16 +2746,82 @@
       if (el.title !== tip) el.title = tip;
     }
 
-    async function offerDraftRecovery(name) {
+    // ¿El borrador tiene lo mismo que la ficha cargada? (se aplica sobre el estado y se deshace)
+    function draftMatchesCurrent(draft) {
+      var keys = ['studentName', 'course', 'docentes', 'areas', 'valoracionInicial', 'seguimiento1T', 'seguimiento2T', 'seguimiento3T', 'pe', 'informeFamilias', 'dirty'];
+      var saved = {};
+      keys.forEach(function(k) { saved[k] = state[k]; });
+      var curKey = currentSnapshotKey(), draftKey = '';
+      try {
+        applyDraftToState(draft);
+        draftKey = currentSnapshotKey();
+      } catch (e) {
+        draftKey = '';
+      } finally {
+        keys.forEach(function(k) { state[k] = saved[k]; });
+      }
+      return !!curKey && draftKey === curKey;
+    }
+
+    // «hoy a las 10:42», «ayer a las 18:05», «el 3 dic a las 10:42»
+    var MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
+    function fechaHoraLegible(iso) {
+      var d = new Date(iso);
+      if (!iso || isNaN(d.getTime())) return '';
+      var hoy = new Date(), ayer = new Date();
+      ayer.setDate(hoy.getDate() - 1);
+      var hora = horaCorta(d.getTime());
+      if (d.toDateString() === hoy.toDateString()) return 'hoy a las ' + hora;
+      if (d.toDateString() === ayer.toDateString()) return 'ayer a las ' + hora;
+      return 'el ' + d.getDate() + ' ' + MESES_CORTOS[d.getMonth()] + (d.getFullYear() !== hoy.getFullYear() ? ' ' + d.getFullYear() : '') + ' a las ' + hora;
+    }
+
+    // Quién guardó: «ti» si es la cuenta actual; si no, el correo
+    function quienGuardo(email) {
+      email = String(email || '').trim();
+      if (!email) return '';
+      return (state.currentUser && email.toLowerCase() === String(state.currentUser).toLowerCase()) ? 'ti' : email;
+    }
+
+    // serverData: la ficha tal como la acaba de devolver el servidor (fecha y autor del último guardado)
+    async function offerDraftRecovery(name, serverData) {
       var draft = readDraft(name);
       if (!draft) return false;
       var hasContent = (draft.studentName || draft.course || (draft.areas && draft.areas.length) ||
                         draft.valoracionInicial || draft.seguimiento1T || draft.seguimiento2T || draft.seguimiento3T);
       if (!hasContent) { clearDraft(name); return false; }
-      var label = formatDraftAge(draft.savedAt);
+      var label = formatDraftAge(draft.savedAt).replace(/ /g, '\u00a0'); // «hace 3 h» sin partir
       var who = (draft.studentName || name || 'nuevo alumno').trim() || 'nuevo alumno';
+      var ok;
+      if (!state.isNew) {
+        // Lo mismo que ya está guardado: no hay nada que recuperar
+        if (draftMatchesCurrent(draft)) { clearDraft(name); return false; }
+        // La ficha se ha guardado después de hacer el borrador (otra persona, otro equipo o una versión
+        // restaurada): recuperarlo sustituiría esos cambios. Lo seguro (foco, Esc) es descartarlo.
+        // (Sin ficha en el servidor no hay nada que pisar: se ofrece como siempre.)
+        var sinBase = !('baseUpdatedAt' in draft); // borrador de antes de esta comprobación
+        var stale = !!serverData && (sinBase || draft.baseUpdatedAt !== (state.expectedUpdatedAt || ''));
+        if (stale) {
+          var cuando = fechaHoraLegible(state.expectedUpdatedAt);
+          var por = quienGuardo(serverData.updatedBy);
+          var detalle = cuando ? cuando + (por ? ', por ' + por : '') : '';
+          var msgStale = 'Hay un borrador local de «' + who + '» (' + label + '), ' +
+            (sinBase
+              ? 'pero puede que la ficha se haya guardado después' + (detalle ? ' (último guardado: ' + detalle + ')' : '') + '. Si lo recuperas, sustituirá lo que hay guardado ahora.'
+              : 'pero la ficha se guardó después' + (detalle ? ' (' + detalle + ')' : '') + '. Si lo recuperas, sustituirá esos cambios.');
+          // Lo destacado, el foco inicial, Esc y el clic fuera descartan
+          var descartar = await confirmDialog(msgStale, { title: 'Borrador antiguo', confirmText: 'Descartar borrador', cancelText: 'Recuperar igualmente', escValue: true });
+          if (!descartar) {
+            applyDraftToState(draft);
+            draftLastSavedAt = draft.savedAt;
+            return true;
+          }
+          clearDraft(name);
+          return false;
+        }
+      }
       var msg = 'Hay un borrador local sin enviar para "' + who + '" (' + label + '). ¿Recuperarlo?';
-      var ok = await confirmDialog(msg, { title: 'Borrador local', confirmText: 'Recuperar', cancelText: 'Descartar' });
+      ok = await confirmDialog(msg, { title: 'Borrador local', confirmText: 'Recuperar', cancelText: 'Descartar' });
       if (ok) {
         applyDraftToState(draft);
         draftLastSavedAt = draft.savedAt;
@@ -2742,8 +2831,9 @@
       return false;
     }
 
+    // Al ocultar la pestaña solo se guarda la copia local si hay cambios sin guardar
     document.addEventListener('visibilitychange', function() {
-      if (document.visibilityState === 'hidden') saveDraftNow();
+      if (document.visibilityState === 'hidden' && state.dirty) saveDraftNow();
     });
 
     let idCounter = 0;
@@ -3492,12 +3582,16 @@
       var cached = studentCache[key];
       var shownFrom = null; // 'cache' | 'server'
 
+      // Con un borrador local pendiente no se pinta la copia en caché: hay que decidir sobre él
+      // comparándolo con la versión actual del servidor, no con una que puede estar desfasada.
+      if (cached && readDraft(name)) cached = null;
+
       // Pinta la ficha y ofrece recuperar borrador (solo la primera vez que se muestra)
       async function show(data, from) {
         applyStudentData(name, data);
         state.view = 'form';
         setBaselineFromCurrent();
-        var recovered = shownFrom ? false : await offerDraftRecovery(name);
+        var recovered = shownFrom ? false : await offerDraftRecovery(name, data);
         if (seq !== navSeq) return;
         if (!recovered) setBaselineFromCurrent();
         var primera = !shownFrom;
@@ -3535,7 +3629,7 @@
               showToast('Ficha actualizada con los últimos cambios guardados', 'info');
             } else {
               showToast('Esta ficha se ha modificado en otro equipo. Recarga el alumno antes de guardar.', 'error', {
-                action: 'Recargar alumno', onAction: function() { state.dirty = false; selectStudent(name); }, duration: 12000
+                action: 'Recargar alumno', onAction: function() { reloadKeepingDraft(name); }, duration: 12000
               });
             }
           }
@@ -3551,6 +3645,16 @@
           }
         })
         .getStudentData(name, state.activeYearId, true);
+    }
+
+    // Recarga la ficha del servidor sin preguntar: lo que no se haya guardado queda en el borrador
+    // local, que al abrir se ofrece con el aviso de «Borrador antiguo».
+    function reloadKeepingDraft(name) {
+      if (state.dirty) { try { saveDraftNow(); } catch (e) {} }
+      flushDraftTimer();
+      state.dirty = false;
+      delete studentCache[studentCacheKey(name)];
+      selectStudent(name);
     }
 
     async function newStudent(opts) {
@@ -5109,12 +5213,18 @@
           studentName: state.studentName || '',
           course: state.course || '',
           docentes: (state.docentes || []).slice(),
+          // También programa, organización/recursos, competencias y datos del PE: si no, cambiar
+          // solo uno de ellos dejaba la ficha como «Guardado» y se perdía al salir sin avisar.
+          pe: (function() { var p = copyPe(state.pe); Object.keys(p).forEach(function(k) { p[k] = String(p[k] || ''); }); return p; })(),
           areas: (state.areas || []).map(function(a) {
             return {
               name: a.name,
+              programa: a.programa || '',
+              org: ORG_FIELDS.map(function(f) { return String((a.org && a.org[f.key]) || ''); }),
               objectives: (a.objectives || []).map(function(o) {
                 return {
                   title: o.title || '',
+                  competencias: (o.competencias || []).slice(),
                   eval1T: o.eval1T || '', eval2T: o.eval2T || '', eval3T: o.eval3T || '',
                   indicators: (o.indicators || []).map(function(i) { return { text: i.text || '', eval1T: i.eval1T || '', eval2T: i.eval2T || '', eval3T: i.eval3T || '', observaciones: i.observaciones || '' }; }),
                   contents: (function() {
@@ -5746,7 +5856,7 @@
             showToast(clean + ' · tu borrador local se mantiene hasta que recargues.', 'error', {
               action: 'Recargar alumno',
               onAction: function() {
-                if (state.selectedStudent) selectStudent(state.selectedStudent);
+                if (state.selectedStudent) reloadKeepingDraft(state.selectedStudent);
               },
               duration: 15000
             });
@@ -6641,7 +6751,9 @@
         { label: 'Copiar para Séneca', desc: 'Para pegarlo con la extensión de Chrome', icon: 'copy', action: copyForSeneca },
         { label: 'Importar en esta ficha…', desc: 'Pega un programa o una evaluación copiada de Séneca', icon: 'upload', action: importIntoCurrent },
         { label: 'Imprimir…', icon: 'printer', action: openPrintOptions }
-      ].concat(movil ? ['sep',
+      ].concat(state.isNew ? [] : [
+        { label: 'Versiones anteriores…', desc: 'Cómo estaba la ficha antes de cada guardado', icon: 'history', action: openVersiones }
+      ]).concat(movil ? ['sep',
         { label: 'Tema: ' + THEME_LABELS[getThemePref()], desc: 'Automático, claro u oscuro', icon: 'sun', action: cycleTheme },
         { label: 'Ajustes del centro', icon: 'settings', action: openSettings }
       ] : []).concat(['sep',
@@ -6667,12 +6779,151 @@
       ], Object.assign({ label: 'Acciones para ' + name }, opts));
     }
 
+    /* ─── Versiones anteriores de la ficha (pestaña oculta «_Historial» del curso) ─── */
+    function resumenVersion(r) {
+      r = r || {};
+      var o = Number(r.objetivos) || 0, i = Number(r.indicadoresEvaluados) || 0;
+      return o + (o === 1 ? ' objetivo' : ' objetivos') + ' · ' + i + (i === 1 ? ' indicador evaluado' : ' indicadores evaluados');
+    }
+
+    // «Hoy, 10:42» · «Ayer, 18:05» · «3 dic, 10:42» · «3 dic 2025, 10:42»
+    function fechaVersion(iso) {
+      var d = new Date(iso);
+      if (!iso || isNaN(d.getTime())) return 'Fecha desconocida';
+      var hoy = new Date(), ayer = new Date();
+      ayer.setDate(hoy.getDate() - 1);
+      var hora = horaCorta(d.getTime());
+      if (d.toDateString() === hoy.toDateString()) return 'Hoy, ' + hora;
+      if (d.toDateString() === ayer.toDateString()) return 'Ayer, ' + hora;
+      return d.getDate() + ' ' + MESES_CORTOS[d.getMonth()] + (d.getFullYear() !== hoy.getFullYear() ? ' ' + d.getFullYear() : '') + ', ' + hora;
+    }
+
+    // «Más» → «Versiones anteriores…»: lista las versiones guardadas y restaura la elegida.
+    // Con cambios sin guardar, primero se guardan o se descartan (confirmLeave).
+    async function openVersiones() {
+      if (state.view !== 'form' || state.isNew || !state.selectedStudent) return;
+      if (document.querySelector('.modal-overlay')) return;
+      if (!(await confirmLeave())) return;
+      var name = state.selectedStudent, yearId = state.activeYearId, seq = navSeq;
+      var items = [];
+      var prevFocus = document.getElementById('btnMasFicha') || document.activeElement;
+      var overlay = document.createElement('div');
+      overlay.className = 'modal-overlay modal-overlay-comp';
+      overlay.innerHTML =
+        '<div class="modal-box modal-box-comp modal-box-vers" role="dialog" aria-modal="true" aria-labelledby="versDlgTitle" aria-describedby="versDlgSub">' +
+          '<div class="comp-dlg-head"><div><h2 class="comp-dlg-title" id="versDlgTitle">Versiones anteriores</h2>' +
+          '<p class="comp-dlg-sub" id="versDlgSub">' + escHtml(name) + ' · cómo estaba la ficha antes de cada guardado</p></div>' +
+          '<button type="button" class="comp-dlg-x" data-close aria-label="Cerrar">' + ICONS.x + '</button></div>' +
+          '<div class="vers-list" aria-live="polite" aria-busy="true"><div class="vers-msg">' + ICONS.loader + 'Cargando versiones…</div></div>' +
+          '<div class="comp-dlg-foot"><span class="vers-nota">Se conservan las 20 últimas. Restaurar no borra lo que hay ahora.</span>' +
+          '<button type="button" class="modal-btn modal-btn-cancel" data-close>Cerrar</button></div>' +
+        '</div>';
+      var list = overlay.querySelector('.vers-list');
+      var cerrada = false;
+      function close() {
+        if (cerrada) return;
+        cerrada = true;
+        document.removeEventListener('keydown', onKey, true);
+        overlay.remove();
+        if (prevFocus && typeof prevFocus.focus === 'function' && document.body.contains(prevFocus)) prevFocus.focus();
+      }
+      function onKey(e) {
+        // Con la confirmación abierta encima, las teclas son suyas
+        var abiertos = document.querySelectorAll('.modal-overlay');
+        if (abiertos[abiertos.length - 1] !== overlay) return;
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+        else if (e.key === 'Tab') {
+          var f = overlay.querySelectorAll('button:not([disabled])');
+          var first = f[0], last = f[f.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+          else if (!overlay.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+        }
+      }
+      function pintar(msgHtml) {
+        list.setAttribute('aria-busy', 'false');
+        if (msgHtml) { list.innerHTML = '<div class="vers-msg">' + msgHtml + '</div>'; return; }
+        list.innerHTML = '<ul class="vers-ul">' + items.map(function(it, k) {
+          var fecha = fechaVersion(it.guardadoEn || it.sustituidoEn);
+          var por = quienGuardo(it.por);
+          return '<li class="vers-item"><div class="vers-info">' +
+            '<span class="vers-fecha">' + escHtml(fecha) + '</span>' +
+            '<span class="vers-meta">' + resumenVersion(it.resumen).split(' · ').map(function(p) { return '<span class="nowrap">' + escHtml(p) + '</span>'; }).join(' · ') + '</span>' +
+            (por ? '<span class="vers-por">Guardada por ' + escHtml(por) + '</span>' : '') + '</div>' +
+            '<button type="button" class="modal-btn modal-btn-cancel" data-k="' + k + '" aria-label="' + escAttr('Restaurar la versión de ' + fecha) + '">Restaurar</button></li>';
+        }).join('') + '</ul>';
+      }
+      async function restaurar(btn) {
+        var it = items[Number(btn.getAttribute('data-k'))];
+        if (!it) return;
+        var cuando = fechaHoraLegible(it.guardadoEn || it.sustituidoEn) || 'en esa versión';
+        var ok = await confirmDialog('La ficha volverá a como estaba ' + cuando + ' (' + resumenVersion(it.resumen) + '). ' +
+          'Lo que hay ahora se guarda como otra versión: podrás deshacerlo desde aquí.',
+          { title: 'Restaurar versión', confirmText: 'Restaurar', cancelText: 'Cancelar' });
+        if (!ok || cerrada) return;
+        overlay.querySelectorAll('[data-k]').forEach(function(b) { b.disabled = true; });
+        btn.textContent = 'Restaurando…';
+        google.script.run
+          .withSuccessHandler(function(res) {
+            markSessionOk();
+            close();
+            delete studentCache[(yearId || '') + '|' + name];
+            var st = res && res.student;
+            if (st && yearId === state.activeYearId) {
+              var ex = state.students.find(function(s) { return s.name === name; });
+              if (ex) Object.assign(ex, st); else state.students.push(st);
+              saveBootCache();
+            }
+            showToast('Ficha restaurada a como estaba ' + cuando, 'success', { duration: 5000 });
+            // Se vuelve a leer la ficha del servidor (lo restaurado)
+            if (seq === navSeq && state.view === 'form' && state.selectedStudent === name) {
+              flushDraftTimer();
+              state.dirty = false;
+              selectStudent(name);
+            }
+          })
+          .withFailureHandler(function(err) {
+            handleServerError(err);
+            overlay.querySelectorAll('[data-k]').forEach(function(b) { b.disabled = false; });
+            btn.textContent = 'Restaurar';
+            var msg = (err && err.message) ? err.message : 'No se pudo conectar';
+            if (msg.indexOf('CONFLICT') !== -1) msg = msg.replace(/^.*CONFLICT:\s*/i, '');
+            showToast('No se pudo restaurar: ' + msg, 'error', { duration: 10000 });
+            btn.focus();
+          })
+          .restoreStudentVersion(name, yearId, it.id, state.expectedUpdatedAt || '');
+      }
+      overlay.addEventListener('click', function(e) {
+        if (e.target === overlay || e.target.closest('[data-close]')) { close(); return; }
+        var b = e.target.closest('[data-k]');
+        if (b && !b.disabled) restaurar(b);
+      });
+      document.addEventListener('keydown', onKey, true);
+      document.body.appendChild(overlay);
+      overlay.querySelector('.comp-dlg-x').focus();
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (cerrada) return;
+          markSessionOk();
+          items = Array.isArray(res) ? res : [];
+          pintar(items.length ? '' : 'Aún no hay versiones anteriores. Se crean cada vez que se guardan cambios en la ficha.');
+        })
+        .withFailureHandler(function(err) {
+          if (cerrada) return;
+          handleServerError(err);
+          pintar('No se han podido cargar: ' + escHtml(err && err.message ? err.message : String(err)));
+        })
+        .listStudentVersions(name, yearId);
+    }
+
     function confirmDialog(message, opts) {
       opts = opts || {};
       var title = opts.title || 'Confirmar';
       var confirmText = opts.confirmText || 'Aceptar';
       var cancelText = opts.cancelText || 'Cancelar';
       var danger = opts.danger === true;
+      // Lo que devuelven Esc y el clic fuera (por defecto, «Cancelar»)
+      var escValue = opts.escValue === true;
       return new Promise(function(resolve) {
         var prevFocus = document.activeElement;
         var overlay = document.createElement('div');
@@ -6693,7 +6944,7 @@
           resolve(result);
         }
         function onKey(e) {
-          if (e.key === 'Escape') { e.preventDefault(); close(false); }
+          if (e.key === 'Escape') { e.preventDefault(); close(escValue); }
           else if (e.key === 'Enter') {
             // Enter activa el botón enfocado; nunca confirma si el foco está en Cancelar
             e.preventDefault();
@@ -6708,7 +6959,7 @@
             else if (!overlay.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
           }
         }
-        overlay.addEventListener('click', function(e) { if (e.target === overlay) close(false); });
+        overlay.addEventListener('click', function(e) { if (e.target === overlay) close(escValue); });
         overlay.querySelector('[data-cancel]').addEventListener('click', function() { close(false); });
         overlay.querySelector('[data-confirm]').addEventListener('click', function() { close(true); });
         document.addEventListener('keydown', onKey);

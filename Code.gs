@@ -15,6 +15,8 @@ const INDICE_TAB = 'Índice';
 const CONFIG_TAB = 'Config';
 const CURSOS_TAB = 'Cursos';
 const LOCKS_TAB = 'Locks';
+// Pestaña oculta con las versiones anteriores de cada ficha (red de seguridad al guardar)
+const HISTORY_TAB = '_Historial';
 const PRESENCE_TTL_MS = 5 * 60 * 1000;
 
 /* ───────── Web App entry point ───────── */
@@ -431,7 +433,7 @@ function assertKnownYear_(yearId) {
 // Pestañas internas que no pueden usarse como nombre de alumno.
 function assertValidStudentName_(name) {
   const n = String(name || '').trim().toLowerCase();
-  if ([CONFIG_TAB, INDICE_TAB, LOCKS_TAB].some(function(t) { return t.toLowerCase() === n; })) {
+  if ([CONFIG_TAB, INDICE_TAB, LOCKS_TAB, HISTORY_TAB].some(function(t) { return t.toLowerCase() === n; })) {
     throw new Error('"' + String(name).trim() + '" es un nombre reservado. Usa otro nombre para el alumno.');
   }
 }
@@ -950,24 +952,20 @@ function saveStudentData(payload) {
         throw new Error('CONFLICT: otra persona ha guardado cambios' + by + ' mientras editabas. Recarga el alumno y vuelve a aplicar tus cambios.');
       }
     }
-    // Renombrado: renombrar la pestaña y quitar la fila antigua del Índice
+    if (sheet && data.mustBeNew) throw new Error('Ya existe un alumno con el nombre "' + tabName + '".');
+    // Ficha nueva (sin nombre original) con el nombre de una pestaña que ya existe: no se sobrescribe
+    if (sheet && !originalName && data.expectedUpdatedAt === '') {
+      throw new Error('Ya existe un alumno con el nombre "' + tabName + '". Cambia el nombre para guardar.');
+    }
+    // Renombrado: la pestaña cambia de nombre (su contenido no se toca) y su historial la acompaña.
+    // La fila antigua del Índice se quita al final, cuando los datos nuevos ya están escritos.
     if (isRename && sheet) {
       sheet.setName(tabName);
-      const indice = getOrCreateIndiceIn_(ss);
-      const indData = indice.getDataRange().getValues();
-      for (let i = indData.length - 1; i >= 1; i--) {
-        if (String(indData[i][0]).trim() === originalName) {
-          indice.deleteRow(i + 1);
-          break;
-        }
-      }
+      renameHistory_(ss, originalName, tabName);
     }
     const isNewSheet = !sheet;
-    if (sheet) {
-      sheet.clear();
-    } else {
-      sheet = ss.insertSheet(tabName);
-    }
+    // Antes de sobrescribir, se conserva el contenido actual como versión anterior
+    const prevValues = sheet ? readSheetValues_(sheet) : null;
 
     const NUM_COLS = 7;
     const pad = function(row) {
@@ -1062,16 +1060,26 @@ function saveStudentData(payload) {
     const docentesStr = serializeDocentes_(data.docentes || []);
     const newUpdatedAt = new Date().toISOString();
     const userEmail = getCurrentUserEmail_();
-    if (rows.length > 0) {
-      const safeRows = rows.map(function(r) { return r.map(safeCell_); });
-      sheet.getRange(1, 1, safeRows.length, NUM_COLS).setValues(safeRows);
-      sheet.getRange(1, 8, 1, 7).setValues([[
-        safeCell_(areaNames), 'DOCENTES', safeCell_(docentesStr),
-        'UPDATED_AT', newUpdatedAt, 'UPDATED_BY', userEmail
-      ]]);
+    // Una sola escritura de 14 columnas (datos + metadatos de la fila 1)
+    const fullRows = rows.map(function(r) {
+      const out = r.map(safeCell_);
+      while (out.length < META_COLS) out.push('');
+      return out;
+    });
+    fullRows[0].splice(NUM_COLS, META_COLS - NUM_COLS,
+      safeCell_(areaNames), 'DOCENTES', safeCell_(docentesStr), 'UPDATED_AT', newUpdatedAt, 'UPDATED_BY', userEmail);
+
+    if (prevValues) {
+      // Si la copia falla, el guardado sigue (la ficha nunca se queda sin guardar por el historial)
+      try { snapshotToHistory_(ss, tabName, prevValues, fullRows); } catch (e) { console.error('Historial: ' + e); }
+    } else {
+      sheet = ss.insertSheet(tabName);
     }
+    // Primero se escriben los datos nuevos y después se limpia lo que sobra: la hoja nunca queda vacía
+    writeSheetValues_(sheet, fullRows);
 
     formatStudentSheet_(sheet, rows, isNewSheet);
+    if (isRename) removeIndiceRow_(ss, originalName);
     updateIndiceIn_(ss, data.studentName, data.course, 'PE', areaNames, docentesStr, pe.unidad, pe.fechaFinVigencia);
     return { success: true, message: 'Datos guardados correctamente', updatedAt: newUpdatedAt, updatedBy: userEmail };
   } finally {
@@ -1085,6 +1093,240 @@ function getCurrentUserEmail_() {
     return e || '';
   } catch (err) {
     return '';
+  }
+}
+
+function removeIndiceRow_(ss, name) {
+  const indice = getOrCreateIndiceIn_(ss);
+  const indData = indice.getDataRange().getValues();
+  for (let i = indData.length - 1; i >= 1; i--) {
+    if (String(indData[i][0]).trim() === name) {
+      indice.deleteRow(i + 1);
+      return;
+    }
+  }
+}
+
+/* ───────── Escritura segura y versiones anteriores de cada ficha ─────────
+ * Cada vez que se sobrescribe la pestaña de un alumno, su contenido anterior se copia
+ * en la pestaña oculta «_Historial» del mismo curso: una fila por versión
+ *   ALUMNO/A | GUARDADO_EN | GUARDADO_POR | SUSTITUIDO_EN | OBJETIVOS | INDICADORES_EVALUADOS | TROZOS | DATOS…
+ * DATOS es el JSON de los valores de la pestaña repartido en trozos de ≤ 45 000 caracteres
+ * (uno por celda, con una «J» delante para que Sheets lo trate siempre como texto).
+ * Se guardan las 20 últimas versiones de cada alumno.
+ */
+const META_COLS = 14;          // fila 1: 7 de datos + ÁMBITOS, DOCENTES, UPDATED_AT, UPDATED_BY
+const HISTORY_MAX = 20;
+const HISTORY_CHUNK = 45000;   // el límite de Sheets es 50 000 caracteres por celda
+const HISTORY_DATA_COL = 8;
+const HISTORY_HEADER = ['ALUMNO/A', 'GUARDADO_EN', 'GUARDADO_POR', 'SUSTITUIDO_EN', 'OBJETIVOS', 'INDICADORES_EVALUADOS', 'TROZOS', 'DATOS (JSON)'];
+
+// Valores de una pestaña; las fechas que haya convertido Sheets pasan a texto yyyy-MM-dd
+function readSheetValues_(sheet) {
+  if (sheet.getLastRow() < 1) return [];
+  return sheet.getDataRange().getValues().map(function(r) {
+    return r.map(function(v) { return v instanceof Date ? dateCell_(v) : v; });
+  });
+}
+
+// Escribe los valores y DESPUÉS borra lo que sobre por debajo o a la derecha. Si algo falla
+// a mitad, la pestaña conserva datos: nunca se queda vacía (antes se hacía clear() primero).
+function writeSheetValues_(sheet, values) {
+  const n = values.length;
+  if (!n) return;
+  let w = 1;
+  values.forEach(function(r) { if (r.length > w) w = r.length; });
+  const rows = values.map(function(r) { const o = r.slice(); while (o.length < w) o.push(''); return o; });
+  if (sheet.getMaxRows() < n) sheet.insertRowsAfter(sheet.getMaxRows(), n - sheet.getMaxRows());
+  if (sheet.getMaxColumns() < w) sheet.insertColumnsAfter(sheet.getMaxColumns(), w - sheet.getMaxColumns());
+  sheet.getRange(1, 1, n, w).setValues(rows);
+  const lastRow = sheet.getLastRow();
+  const lastCol = sheet.getLastColumn();
+  if (lastRow > n) sheet.getRange(n + 1, 1, lastRow - n, Math.max(lastCol, w)).clear();
+  if (lastCol > w) sheet.getRange(1, w + 1, Math.min(n, lastRow), lastCol - w).clear();
+}
+
+function metaOf_(values) {
+  const m = (values && values[0]) || [];
+  return {
+    updatedAt: String(m[10] || '').trim().toUpperCase() === 'UPDATED_AT' ? String(m[11] || '').trim() : '',
+    updatedBy: String(m[12] || '').trim().toUpperCase() === 'UPDATED_BY' ? String(m[13] || '').trim() : ''
+  };
+}
+
+// Huella del contenido para comparar versiones: sin UPDATED_AT/BY, sin el apóstrofo de texto
+// y sin celdas ni filas vacías al final.
+function contentKey_(values) {
+  const rows = (values || []).map(function(r, i) {
+    const o = r.map(function(v) {
+      let t = (v instanceof Date) ? dateCell_(v) : String(v === null || v === undefined ? '' : v);
+      if (t.charAt(0) === "'") t = t.slice(1);
+      return t;
+    });
+    if (i === 0) {
+      if (o.length > 11) o[11] = '';
+      if (o.length > 13) o[13] = '';
+    }
+    while (o.length && o[o.length - 1] === '') o.pop();
+    return o;
+  });
+  while (rows.length && !rows[rows.length - 1].length) rows.pop();
+  return JSON.stringify(rows);
+}
+
+function summarizeValues_(values) {
+  let objetivos = 0, indicadores = 0;
+  (values || []).forEach(function(r, i) {
+    if (i === 0) return;
+    const tipo = String(r[1] || '').trim().toUpperCase();
+    if (tipo === 'OBJETIVO') objetivos++;
+    else if (tipo === 'INDICADOR' && [3, 4, 5].some(function(c) { return String(r[c] || '').trim(); })) indicadores++;
+  });
+  return { objetivos: objetivos, indicadoresEvaluados: indicadores };
+}
+
+function getHistorySheet_(ss, create) {
+  let hs = ss.getSheetByName(HISTORY_TAB);
+  if (hs || !create) return hs;
+  hs = ss.insertSheet(HISTORY_TAB);
+  hs.getRange(1, 1, 1, HISTORY_HEADER.length).setValues([HISTORY_HEADER]);
+  hs.setFrozenRows(1);
+  hs.hideSheet();
+  return hs;
+}
+
+function readHistoryIndex_(hs) {
+  const last = hs ? hs.getLastRow() : 0;
+  if (last < 2) return [];
+  return hs.getRange(2, 1, last - 1, HISTORY_DATA_COL - 1).getValues().map(function(r, i) {
+    return {
+      row: i + 2, name: String(r[0]).trim(), updatedAt: String(r[1] || '').trim(), updatedBy: String(r[2] || '').trim(),
+      replacedAt: String(r[3] || '').trim(), objetivos: Number(r[4]) || 0, indicadores: Number(r[5]) || 0, chunks: Number(r[6]) || 0
+    };
+  });
+}
+
+function readHistoryValues_(hs, entry) {
+  if (!entry.chunks) return null;
+  const parts = hs.getRange(entry.row, HISTORY_DATA_COL, 1, entry.chunks).getValues()[0];
+  return JSON.parse(parts.map(function(p) { return String(p).slice(1); }).join(''));
+}
+
+// Guarda «values» (lo que hay ahora en la pestaña de «name») como versión anterior.
+// No guarda nada si es igual que el contenido nuevo o que la última versión ya guardada.
+function snapshotToHistory_(ss, name, values, newValues) {
+  if (!values || values.length < 2) return false;
+  const key = contentKey_(values);
+  if (newValues && contentKey_(newValues) === key) return false;
+  const hs = getHistorySheet_(ss, true);
+  const mine = readHistoryIndex_(hs).filter(function(e) { return e.name === name; });
+  if (mine.length) {
+    let lastKey = '';
+    try { lastKey = contentKey_(readHistoryValues_(hs, mine[mine.length - 1]) || []); } catch (e) { /* versión ilegible: se guarda otra */ }
+    if (lastKey === key) return false;
+  }
+  const json = JSON.stringify(values);
+  const chunks = [];
+  for (let i = 0; i < json.length; i += HISTORY_CHUNK) chunks.push('J' + json.slice(i, i + HISTORY_CHUNK));
+  const meta = metaOf_(values);
+  const sum = summarizeValues_(values);
+  // Las fechas ISO llevan apóstrofo para que Sheets no las convierta (el id de la versión es SUSTITUIDO_EN)
+  const row = [safeCell_(name), meta.updatedAt ? "'" + meta.updatedAt : '', safeCell_(meta.updatedBy),
+    "'" + new Date().toISOString(), sum.objetivos, sum.indicadoresEvaluados, chunks.length].concat(chunks);
+  const r = hs.getLastRow() + 1;
+  if (hs.getMaxRows() < r) hs.insertRowsAfter(hs.getMaxRows(), r - hs.getMaxRows() + 20);
+  if (hs.getMaxColumns() < row.length) hs.insertColumnsAfter(hs.getMaxColumns(), row.length - hs.getMaxColumns());
+  hs.getRange(r, 1, 1, row.length).setValues([row]);
+  // Poda: solo las HISTORY_MAX últimas de este alumno (las filas están en orden de guardado)
+  const extra = mine.length + 1 - HISTORY_MAX;
+  for (let i = extra - 1; i >= 0; i--) hs.deleteRow(mine[i].row);
+  return true;
+}
+
+// Al renombrar un alumno, sus versiones anteriores pasan al nombre nuevo
+function renameHistory_(ss, from, to) {
+  const hs = getHistorySheet_(ss, false);
+  if (!hs) return;
+  readHistoryIndex_(hs).forEach(function(e) {
+    if (e.name === from) hs.getRange(e.row, 1).setValue(safeCell_(to));
+  });
+}
+
+// Versiones anteriores de una ficha, de la más reciente a la más antigua
+function listStudentVersions(studentName, yearId) {
+  assertAuthorized_();
+  migrateMasterIfNeeded_();
+  const name = String(studentName || '').trim();
+  if (!name) throw new Error('Falta el nombre del alumno.');
+  assertValidStudentName_(name);
+  const ss = getYearSS_(yearId);
+  return readHistoryIndex_(getHistorySheet_(ss, false))
+    .filter(function(e) { return e.name === name && e.chunks > 0; })
+    .reverse()
+    .map(function(e) {
+      return { id: e.replacedAt, guardadoEn: e.updatedAt, por: e.updatedBy, sustituidoEn: e.replacedAt,
+               resumen: { objetivos: e.objetivos, indicadoresEvaluados: e.indicadores } };
+    });
+}
+
+// Vuelve a poner una versión anterior. Lo que hay ahora se guarda también como versión
+// (se puede deshacer). Respeta la comprobación de conflicto como saveStudentData.
+function restoreStudentVersion(studentName, yearId, id, expectedUpdatedAt) {
+  assertAuthorized_();
+  migrateMasterIfNeeded_();
+  const name = String(studentName || '').trim();
+  if (!name) throw new Error('Falta el nombre del alumno.');
+  assertValidStudentName_(name);
+  const ss = getYearSS_(yearId);
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) throw new Error('Otro usuario está guardando. Reintenta.');
+  try {
+    const sheet = ss.getSheetByName(name);
+    if (!sheet) throw new Error('No se encontró la ficha de "' + name + '".');
+    const current = readSheetValues_(sheet);
+    const cur = metaOf_(current);
+    if (expectedUpdatedAt !== undefined && expectedUpdatedAt !== null && cur.updatedAt &&
+        String(expectedUpdatedAt) !== cur.updatedAt) {
+      throw new Error('CONFLICT: otra persona ha guardado cambios' + (cur.updatedBy ? ' por ' + cur.updatedBy : '') +
+        ' mientras tenías abierta la ficha. Recarga el alumno y vuelve a intentarlo.');
+    }
+    const hs = getHistorySheet_(ss, false);
+    const entry = readHistoryIndex_(hs).filter(function(e) { return e.name === name && e.replacedAt === String(id || ''); })[0];
+    if (!entry) throw new Error('Esa versión ya no está disponible.');
+    const old = readHistoryValues_(hs, entry); // se lee antes de guardar la actual (la poda podría borrarla)
+    if (!old || old.length < 2) throw new Error('Esa versión está vacía.');
+
+    const newUpdatedAt = new Date().toISOString();
+    const userEmail = getCurrentUserEmail_();
+    const rows = old.map(function(r) {
+      return r.map(function(v) {
+        if (typeof v !== 'string') return v;
+        // Las fechas se guardaron como texto: el apóstrofo evita que Sheets las convierta
+        return /^\d{4}-\d{2}-\d{2}$/.test(v) ? "'" + v : safeCell_(v);
+      });
+    });
+    while (rows[0].length < META_COLS) rows[0].push('');
+    rows[0][1] = safeCell_(name);
+    if (String(rows[0][8] || '').trim().toUpperCase() !== 'DOCENTES') { rows[0][8] = 'DOCENTES'; rows[0][9] = ''; }
+    rows[0][10] = 'UPDATED_AT'; rows[0][11] = newUpdatedAt;
+    rows[0][12] = 'UPDATED_BY'; rows[0][13] = userEmail;
+
+    // Lo actual pasa al historial (aquí sí debe funcionar: si no, no se restaura nada)
+    snapshotToHistory_(ss, name, current, null);
+    writeSheetValues_(sheet, rows);
+    formatStudentSheet_(sheet, rows.map(function(r) { return r.slice(0, 7); }), false);
+
+    const data = readStudentData_(ss, name) || { course: '', areas: [], docentes: [], pe: {} };
+    const areaNames = (data.areas || []).map(function(a) { return a.name; }).join(', ');
+    const pe = data.pe || {};
+    updateIndiceIn_(ss, name, data.course, 'PE', areaNames, serializeDocentes_(data.docentes), pe.unidad, pe.fechaFinVigencia);
+    return {
+      success: true, updatedAt: newUpdatedAt, updatedBy: userEmail,
+      student: { name: name, course: data.course || '', program: 'PE', area: areaNames, docentes: data.docentes || [],
+                 unidad: pe.unidad || '', finVigencia: pe.fechaFinVigencia || '' }
+    };
+  } finally {
+    lock.releaseLock();
   }
 }
 
@@ -1312,8 +1554,9 @@ function cleanYearSpreadsheet_(ss) {
   const sheets = ss.getSheets();
   sheets.forEach(function(sh) {
     const name = sh.getName();
-    if (name === CONFIG_TAB || name === INDICE_TAB) return;
-    if (isTrashName_(name)) { ss.deleteSheet(sh); return; } // la papelera no pasa al nuevo curso (sigue en el original)
+    if (name === CONFIG_TAB || name === INDICE_TAB || name === LOCKS_TAB) return;
+    // La papelera y el historial de versiones no pasan al nuevo curso (siguen en el original)
+    if (isTrashName_(name) || name === HISTORY_TAB) { ss.deleteSheet(sh); return; }
     cleanStudentSheet_(sh);
   });
 }
@@ -1486,6 +1729,7 @@ function duplicateStudent(studentName, newName, yearId) {
   if (!data.studentName) throw new Error('Indica el nombre del nuevo alumno.');
   if (ss.getSheetByName(data.studentName)) throw new Error('Ya existe un alumno con el nombre "' + data.studentName + '".');
   data.yearId = yearId;
+  data.mustBeNew = true; // dentro del bloqueo: nunca sobrescribe una ficha creada entretanto
   delete data.updatedAt;
   delete data.updatedBy;
   saveStudentData(JSON.stringify(data));
