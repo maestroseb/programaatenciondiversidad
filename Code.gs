@@ -867,7 +867,10 @@ function readStudentData_(ss, studentName) {
         indicators: [],
         contents: [],
         activities: '',
-        competencias: []
+        competencias: [],
+        eval1T: eval1T,
+        eval2T: eval2T,
+        eval3T: eval3T
       };
       currentArea.objectives.push(currentObj);
     } else if (tipo === 'VALORACIÓN INICIAL') {
@@ -988,7 +991,8 @@ function saveStudentData(payload) {
         const obj = objectives[i];
         const objLabel = 'Obj. ' + (i + 1);
 
-        rows.push(pad([objLabel, 'OBJETIVO', obj.title || '']));
+        // La valoración del objetivo por trimestre va en las columnas 1T/2T/3T de su fila
+        rows.push(pad([objLabel, 'OBJETIVO', obj.title || '', obj.eval1T || '', obj.eval2T || '', obj.eval3T || '']));
 
         (obj.indicators || []).forEach(function(ind) {
           if (ind.text && ind.text.trim()) {
@@ -1329,7 +1333,11 @@ function cleanStudentSheet_(sh) {
   if (headerIdx < 0) return;
   for (let i = headerIdx + 1; i < values.length; i++) {
     const tipo = String(values[i][1] || '').trim().toUpperCase();
-    if (tipo === 'INDICADOR' || tipo === 'INFORME_INDICADOR') {
+    if (tipo === 'OBJETIVO') {
+      values[i][3] = '';
+      values[i][4] = '';
+      values[i][5] = '';
+    } else if (tipo === 'INDICADOR' || tipo === 'INFORME_INDICADOR') {
       values[i][3] = '';
       values[i][4] = '';
       values[i][5] = '';
