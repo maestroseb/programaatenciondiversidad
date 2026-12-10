@@ -58,7 +58,8 @@ Elige el trimestre con los botones **1T | 2T | 3T**.
 
 **▶ Volcar evaluación del 2T** (sentido App → Séneca; necesita los datos pegados de la app; «Copiar para Séneca» ya incluye las valoraciones):
 - Si ya existe la valoración de ese trimestre, la abre con **Editar**.
-- Si existen justo las anteriores, crea una nueva con **+**: tipo «Contínua» en 1T y 2T, «Final» en 3T, con la fecha de hoy (si la última tiene fecha de hoy o posterior, el día siguiente a esa, para no cambiar el orden).
+- Si existen justo las anteriores, crea una nueva con **+**: tipo «Contínua» en 1T y 2T, «Final» en 3T, con la **fecha del curso** para ese trimestre si la traen los datos (ver abajo); si no, con la fecha de hoy (si la última tiene fecha de hoy o posterior, el día siguiente a esa, para no cambiar el orden).
+- **Fecha del curso** (`fechasValoracion`): la app la fija una vez por trimestre y curso (la pregunta al «Copiar para Séneca» o en Ajustes → Fechas de evaluación) para que todos los alumnos tengan la misma. Se usa al crear la valoración y, si la que ya existe tiene otra fecha y Séneca deja cambiarla, la corrige. Si esa fecha dejara las valoraciones desordenadas (p. ej. la del 2T antes que la del 1T, o el mismo día), **se para sin escribir nada** y lo explica. La fecha usada sale en el aviso de «Traspaso completado».
 - Si falta alguna anterior (p. ej. vuelcas el 2T y no hay 1T), se para y avisa. **Nunca crea una duplicada.**
 - Escribe la valoración de cada objetivo y, emparejando por el texto del indicador, la de cada indicador y sus observaciones. Lo que la app no tiene valorado en ese trimestre no se toca.
 - Pulsa **Aceptar**, espera a ver la valoración en la lista e informa de cuántos objetivos e indicadores se han rellenado y de lo que no se ha encontrado (de la app en Séneca y al revés).
@@ -76,6 +77,6 @@ Con una valoración ya abierta (Editar o +), el panel muestra qué se escribirí
   "evaluacion": [{ "indicador": "Mantiene la atención 10 minutos.", "1T": "EP", "2T": "C", "3T": "", "observaciones": "…" }]
 }]
 ```
-`valoracion` lleva solo los trimestres con valor (NI, EP o C); `evaluacion`, solo los indicadores con algún dato, con el mismo texto que en `indicadores`. Al importar en una ficha, las valoraciones pegadas mandan sobre las que hubiera en los trimestres que traen valor (se puede deshacer).
+En la raíz puede venir `"fechasValoracion": { "1T": "18/12/2026", "2T": "19/03/2027" }` (dd/mm/aaaa, solo las fechas fijadas). `valoracion` lleva solo los trimestres con valor (NI, EP o C); `evaluacion`, solo los indicadores con algún dato, con el mismo texto que en `indicadores`. Al importar en una ficha, las valoraciones pegadas mandan sobre las que hubiera en los trimestres que traen valor (se puede deshacer).
 
 Si el panel no se actualiza tras pulsar algo en Séneca, pulsa **↻ Actualizar**.

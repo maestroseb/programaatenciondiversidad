@@ -1094,6 +1094,8 @@
       transition: border-color var(--trans-fast), box-shadow var(--trans-fast);
     }
     .modal-error { font-size: var(--fs-md); color: var(--rojo-dark); margin: -4px 0 10px; }
+    .modal-box-fecha .modal-input { min-height: 44px; margin-bottom: 16px; }
+    .modal-box-fecha .modal-btn { min-height: 44px; justify-content: center; }
     @keyframes fadeIn { from { opacity:0 } to { opacity:1 } }
     @keyframes popIn { from { opacity:0; transform: scale(.96) } to { opacity:1; transform: scale(1) } }
 
@@ -1225,6 +1227,8 @@
     .settings-body { padding: 22px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; flex: 1 1 auto; }
     .settings-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
     @media (max-width: 600px) { .settings-grid-2 { grid-template-columns: 1fr; } }
+    .settings-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 16px; }
+    @media (max-width: 600px) { .settings-grid-3 { grid-template-columns: 1fr; } }
     .settings-footer { flex-shrink: 0; padding: 14px 22px; border-top: 1px solid var(--gris-200); display: flex; justify-content: flex-end; gap: 8px; background: var(--gris-50); }
     .settings-section-title {
       font-size: var(--fs-sm); font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase;
@@ -3025,7 +3029,8 @@
           localidad: cfg.localidad || '',
           cursoEscolar: cfg.cursoEscolar || '',
           courses: cfg.courses || [],
-          docentes: cfg.docentes || []
+          docentes: cfg.docentes || [],
+          fechasEvaluacion: normFechasEvaluacion(cfg.fechasEvaluacion)
         };
         state.rawConfig = cfg;
         state.appUrl = cfg.appUrl || state.appUrl || '';
@@ -6245,6 +6250,16 @@
       html += '<div><label class="field-label" for="cfgCurso">Curso escolar</label>';
       html += '<input class="field-input" id="cfgCurso" value="' + escAttr(c.cursoEscolar || '') + '" placeholder="Ej: 2025/2026 (vacío = automático)"></div>';
 
+      var fe = c.fechasEvaluacion || {};
+      html += '<div class="settings-section-title">Fechas de evaluación (curso actual)</div>';
+      html += '<div class="settings-grid-3">';
+      TRIMESTRES.forEach(function(t) {
+        html += '<div><label class="field-label" for="cfgFecha' + t + '">' + t + '</label>';
+        html += '<input class="field-input" type="date" id="cfgFecha' + t + '" value="' + escAttr(fe[t] || '') + '"></div>';
+      });
+      html += '</div>';
+      html += '<div class="list-hint">Fecha de la valoración de cada trimestre en Séneca, igual para todos los alumnos. Si falta, se pregunta al copiar para Séneca.</div>';
+
       html += '<div class="settings-section-title">Equipo</div>';
       html += '<div class="list-hint" id="teamHint">Cargando…</div>';
       html += '<div class="team-table" id="teamEditor"></div>';
@@ -6505,8 +6520,15 @@
         yearId: state.activeYearId,
         centro: document.getElementById('cfgCentro').value.trim(),
         localidad: document.getElementById('cfgLocalidad').value.trim(),
-        cursoEscolar: document.getElementById('cfgCurso').value.trim()
+        cursoEscolar: document.getElementById('cfgCurso').value.trim(),
+        fechasEvaluacion: {}
       };
+      for (var ti = 0; ti < TRIMESTRES.length; ti++) {
+        var fIn = document.getElementById('cfgFecha' + TRIMESTRES[ti]);
+        var fv = fIn ? fIn.value.trim() : '';
+        if (fv && !/^\d{4}-\d{2}-\d{2}$/.test(fv)) { showToast('Fecha del ' + TRIMESTRES[ti] + ' no válida', 'error'); return; }
+        payload.fechasEvaluacion[TRIMESTRES[ti]] = fv;
+      }
       // Equipo (solo admin y solo si se cargó)
       var teamPayload = null;
       if (state.teamCanEdit && state.teamLoaded) {
@@ -6530,6 +6552,7 @@
           markSessionOk();
           state.config.centro = payload.centro;
           state.config.localidad = payload.localidad;
+          state.config.fechasEvaluacion = normFechasEvaluacion(payload.fechasEvaluacion);
           if (payload.cursoEscolar) {
             state.config.cursoEscolar = payload.cursoEscolar;
             // El nombre del curso académico también cambia en el selector y la lista
@@ -7068,12 +7091,12 @@
         var overlay = document.createElement('div');
         overlay.className = 'modal-overlay';
         overlay.innerHTML =
-          '<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="promptDialogTitle" aria-describedby="promptDialogMsg">' +
+          '<div class="modal-box' + (opts.boxClass ? ' ' + opts.boxClass : '') + '" role="dialog" aria-modal="true" aria-labelledby="promptDialogTitle" aria-describedby="promptDialogMsg">' +
             '<div class="modal-title" id="promptDialogTitle">' + escHtml(title) + '</div>' +
             '<div class="modal-message" id="promptDialogMsg">' + escHtml(message) + '</div>' +
             (opts.multiline
               ? '<textarea class="modal-input" rows="8" aria-labelledby="promptDialogMsg" placeholder="' + escAttr(placeholder) + '">' + escHtml(defaultValue) + '</textarea>'
-              : '<input type="text" class="modal-input" aria-labelledby="promptDialogMsg" placeholder="' + escAttr(placeholder) + '" value="' + escAttr(defaultValue) + '">') +
+              : '<input type="' + (opts.inputType || 'text') + '" class="modal-input"' + (opts.inputLabel ? ' aria-label="' + escAttr(opts.inputLabel) + '"' : ' aria-labelledby="promptDialogMsg"') + ' placeholder="' + escAttr(placeholder) + '" value="' + escAttr(defaultValue) + '">') +
             '<div class="modal-error" role="alert" style="display:none"></div>' +
             '<div class="modal-actions">' +
               '<button class="modal-btn modal-btn-cancel" data-cancel>' + escHtml(cancelText) + '</button>' +
@@ -7103,7 +7126,7 @@
         overlay.querySelector('[data-confirm]').addEventListener('click', tryConfirm);
         document.addEventListener('keydown', onKey);
         document.body.appendChild(overlay);
-        setTimeout(function() { input.focus(); input.select(); }, 10);
+        setTimeout(function() { input.focus(); if (input.select && input.type !== 'date') input.select(); }, 10);
       });
     }
 
@@ -7722,6 +7745,7 @@
         var k = senecaNorm(c);
         return COMPETENCIAS.filter(function(x) { return senecaNorm(x) === k; })[0] || c;
       };
+      // «fechasValoracion» (opcional) se ignora: las fechas son del curso y se fijan en Ajustes
       // Valoraciones (campos opcionales «valoracion» y «evaluacion»): solo NI/EP/C
       var nota = function(v) { v = String(v || '').trim().toUpperCase(); return ['NI', 'EP', 'C'].indexOf(v) !== -1 ? v : ''; };
       var evalsDe = function(src, conObs) {
@@ -8454,6 +8478,8 @@
     //                            "1T": "", "2T": "", "3T": "", "observaciones": "" }]  → solo indicadores con algún dato
     //   raíz: "soloEvaluacion": true, "trimestre": "2T" → lo copia la extensión desde una valoración de Séneca;
     //         al importarlo en una ficha solo se aplican las valoraciones (el programa no se toca)
+    //   raíz: "fechasValoracion": { "1T": "dd/mm/aaaa", ... } → solo las fechas fijadas para el curso (Ajustes);
+    //         la extensión las usa como F_VALORACION (la misma para todos los alumnos)
     function senecaValoracion(o) {
       var v = {};
       TRIMESTRES.forEach(function(t) { if (o['eval' + t]) v[t] = o['eval' + t]; });
@@ -8470,6 +8496,7 @@
         unidad: (state.pe && state.pe.unidad) || '',
         fechaElaboracion: (state.pe && state.pe.fechaElaboracion) || '',
         fechaFinVigencia: (state.pe && state.pe.fechaFinVigencia) || '',
+        fechasValoracion: fechasValoracionSeneca(),
         ambitos: state.areas.map(function(a) {
           return {
             ambito: a.name,
@@ -8496,7 +8523,80 @@
       };
     }
 
+    /* ─── Fechas de evaluación del curso (una por trimestre, para todos los alumnos) ─── */
+    function normFechasEvaluacion(f) {
+      var out = { '1T': '', '2T': '', '3T': '' };
+      TRIMESTRES.forEach(function(t) { var v = String((f && f[t]) || '').trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(v)) out[t] = v; });
+      return out;
+    }
+    function fechasEvaluacion() {
+      if (!state.config.fechasEvaluacion) state.config.fechasEvaluacion = normFechasEvaluacion(null);
+      return state.config.fechasEvaluacion;
+    }
+    // Para Séneca (F_VALORACION): dd/mm/aaaa, solo las fijadas
+    function fechasValoracionSeneca() {
+      var f = fechasEvaluacion(), out = {};
+      TRIMESTRES.forEach(function(t) { if (f[t]) out[t] = fmtDateEs(f[t]); });
+      return out;
+    }
+    function setFechaEvaluacionLocal(t, iso) {
+      fechasEvaluacion()[t] = iso;
+      if (state.rawConfig) state.rawConfig.fechasEvaluacion = Object.assign({}, fechasEvaluacion());
+      saveBootCache();
+    }
+    // Trimestres con alguna valoración (objetivo o indicador) en la ficha
+    function trimestresConValoracion() {
+      return TRIMESTRES.filter(function(t) {
+        return state.areas.some(function(a) {
+          return a.objectives.some(function(o) {
+            return o['eval' + t] || (o.indicators || []).some(function(x) { return x['eval' + t]; });
+          });
+        });
+      });
+    }
+    function hoyIso() {
+      var d = new Date(), dd = function(n) { return String(n).padStart(2, '0'); };
+      return d.getFullYear() + '-' + dd(d.getMonth() + 1) + '-' + dd(d.getDate());
+    }
+    // Pregunta (una vez por curso) la fecha de los trimestres valorados que aún no la tienen.
+    // Cancelar: se sigue sin fecha (la extensión usará la de hoy) y se volverá a preguntar otro día.
+    async function pedirFechasEvaluacion() {
+      var faltan = trimestresConValoracion().filter(function(t) { return !fechasEvaluacion()[t]; });
+      for (var i = 0; i < faltan.length; i++) {
+        var t = faltan[i];
+        var v = await promptDialog('Se usará para todos los alumnos en Séneca este curso. Puedes cambiarla en Ajustes.', {
+          title: 'Fecha de la evaluación del ' + t,
+          confirmText: 'Guardar', cancelText: 'Cancelar',
+          boxClass: 'modal-box-fecha', inputType: 'date', inputLabel: 'Fecha de la evaluación del ' + t, defaultValue: hoyIso(),
+          validate: function(x) { return /^\d{4}-\d{2}-\d{2}$/.test(x) ? '' : 'Indica una fecha'; }
+        });
+        if (!v) return;
+        guardarFechaEvaluacion(t, v);
+      }
+    }
+    // Se guarda en local al momento (la copia no espera al servidor) y en el servidor en segundo plano
+    function guardarFechaEvaluacion(t, iso) {
+      var yearId = state.activeYearId;
+      var antes = fechasEvaluacion()[t];
+      setFechaEvaluacionLocal(t, iso);
+      google.script.run
+        .withSuccessHandler(function(res) {
+          markSessionOk();
+          if (res && res.fechasEvaluacion && state.activeYearId === yearId) {
+            state.config.fechasEvaluacion = normFechasEvaluacion(res.fechasEvaluacion);
+            setFechaEvaluacionLocal(t, state.config.fechasEvaluacion[t]);
+          }
+        })
+        .withFailureHandler(function(err) {
+          handleServerError(err);
+          if (state.activeYearId === yearId && fechasEvaluacion()[t] === iso) setFechaEvaluacionLocal(t, antes);
+          showToast('No se pudo guardar la fecha del ' + t + ': ' + (err && err.message ? err.message : err), 'error');
+        })
+        .setFechaEvaluacion(yearId, t, iso);
+    }
+
     async function copyForSeneca() {
+      await pedirFechasEvaluacion();
       var text = JSON.stringify(buildSenecaExport(), null, 2);
       try {
         await navigator.clipboard.writeText(text);
@@ -8511,7 +8611,9 @@
         if (!ok) { showToast('No se pudo copiar al portapapeles', 'error'); return; }
       }
       var nObj = state.areas.reduce(function(n, a) { return n + a.objectives.length; }, 0);
-      showToast('Copiado para Séneca: ' + state.areas.length + ' ámbitos y ' + nObj + ' objetivos', 'success');
+      var fechas = fechasValoracionSeneca(), conFecha = trimestresConValoracion().filter(function(t) { return fechas[t]; });
+      showToast('Copiado para Séneca: ' + state.areas.length + ' ámbitos y ' + nObj + ' objetivos' +
+        (conFecha.length ? ' · fecha ' + conFecha.map(function(t) { return t + ' ' + fechas[t]; }).join(', ') : ''), 'success');
     }
   </script>
 </body>

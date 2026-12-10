@@ -556,9 +556,11 @@ function buildConfig_(yearId) {
   let courses = [];
   let docentes = [];
   let yearSS = null;
+  let fechasEvaluacion = { '1T': '', '2T': '', '3T': '' };
 
   if (resolvedId) {
     yearSS = SpreadsheetApp.openById(resolvedId);
+    fechasEvaluacion = readFechasEvaluacion_(yearSS.getSheetByName(CONFIG_TAB));
     const yearCfg = readKeyValueSheet_(yearSS.getSheetByName(CONFIG_TAB));
     cursoEscolar = yearCfg.cursoEscolar || autoCursoEscolar_();
     courses = Array.isArray(yearCfg.course) ? yearCfg.course : (yearCfg.course ? [yearCfg.course] : []);
@@ -577,6 +579,7 @@ function buildConfig_(yearId) {
       years: years,
       courses: courses,
       docentes: teamDocentes_(docentes),
+      fechasEvaluacion: fechasEvaluacion,
       isAdmin: isAdmin_(),
       adminEmail: getAdminEmail_(),
       currentUser: normEmail_(getCurrentUserEmail_())
@@ -594,6 +597,12 @@ function saveConfig(payload) {
   assertAuthorized_();
   migrateMasterIfNeeded_();
   const data = JSON.parse(payload);
+  // Se validan antes de escribir nada
+  if (data.fechasEvaluacion && typeof data.fechasEvaluacion === 'object') {
+    TRIMESTRES_EVAL.forEach(function(t) {
+      if (data.fechasEvaluacion[t] !== undefined) data.fechasEvaluacion[t] = normFechaEvaluacion_(data.fechasEvaluacion[t]);
+    });
+  }
 
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) throw new Error('Otro usuario está guardando. Reintenta.');
@@ -614,6 +623,16 @@ function saveConfig(payload) {
         upsertKV_(yCfg, 'cursoEscolar', newLabel);
         if (newLabel) renameYearLabel_(yearId, newLabel);
       }
+    }
+    // Fechas de evaluación del curso (Ajustes): { "1T": "yyyy-mm-dd" | "", ... }
+    if (data.fechasEvaluacion && typeof data.fechasEvaluacion === 'object') {
+      const fYearId = data.yearId || getActiveYearId_();
+      if (data.yearId) assertKnownYear_(data.yearId);
+      if (!fYearId) throw new Error('No hay curso académico activo.');
+      const fCfg = getOrCreateConfigIn_(SpreadsheetApp.openById(fYearId));
+      TRIMESTRES_EVAL.forEach(function(t) {
+        if (data.fechasEvaluacion[t] !== undefined) writeFechaEvaluacion_(fCfg, t, data.fechasEvaluacion[t]);
+      });
     }
   } finally {
     lock.releaseLock();
@@ -650,6 +669,74 @@ function upsertKV_(sheet, key, value) {
     }
   }
   sheet.appendRow([key, safeCell_(value)]);
+}
+
+/* ───────── Fechas de evaluación del curso (una por trimestre, igual para todos los alumnos en Séneca) ───────── */
+
+const TRIMESTRES_EVAL = ['1T', '2T', '3T'];
+function fechaEvalKey_(t) { return 'fechaEval' + t; }
+
+// Texto yyyy-mm-dd válido, '' para borrar; cualquier otra cosa lanza error
+function normFechaEvaluacion_(fecha) {
+  const f = String(fecha == null ? '' : fecha).trim();
+  if (!f) return '';
+  const m = f.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const d = m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
+  if (!d || d.getUTCFullYear() !== +m[1] || d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3]) {
+    throw new Error('Fecha no válida: ' + f + ' (formato aaaa-mm-dd).');
+  }
+  return f;
+}
+
+// Con apóstrofo para que Sheets lo guarde como texto (si no, lo convierte en fecha)
+function writeFechaEvaluacion_(cfgSheet, trimestre, fecha) {
+  const f = normFechaEvaluacion_(fecha);
+  upsertKV_(cfgSheet, fechaEvalKey_(trimestre), f ? "'" + f : '');
+}
+
+function readFechasEvaluacion_(cfgSheet) {
+  const out = { '1T': '', '2T': '', '3T': '' };
+  if (!cfgSheet) return out;
+  const data = cfgSheet.getDataRange().getValues();
+  for (let i = 1; i < data.length; i++) {
+    const key = String(data[i][0] || '').trim();
+    TRIMESTRES_EVAL.forEach(function(t) {
+      if (key !== fechaEvalKey_(t)) return;
+      const v = dateCell_(data[i][1]);
+      out[t] = /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
+    });
+  }
+  return out;
+}
+
+function getFechasEvaluacion(yearId) {
+  assertAuthorized_();
+  migrateMasterIfNeeded_();
+  const id = yearId || getActiveYearId_();
+  if (!id) return { '1T': '', '2T': '', '3T': '' };
+  if (yearId) assertKnownYear_(yearId);
+  return readFechasEvaluacion_(SpreadsheetApp.openById(id).getSheetByName(CONFIG_TAB));
+}
+
+// Cualquier docente autorizado puede fijarla o cambiarla; fecha vacía la borra
+function setFechaEvaluacion(yearId, trimestre, fecha) {
+  assertAuthorized_();
+  migrateMasterIfNeeded_();
+  const t = String(trimestre || '').trim();
+  if (TRIMESTRES_EVAL.indexOf(t) === -1) throw new Error('Trimestre no válido: ' + t);
+  const f = normFechaEvaluacion_(fecha);
+  const id = yearId || getActiveYearId_();
+  if (!id) throw new Error('No hay curso académico activo.');
+  if (yearId) assertKnownYear_(yearId);
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) throw new Error('Otro usuario está guardando. Reintenta.');
+  try {
+    const cfg = getOrCreateConfigIn_(SpreadsheetApp.openById(id));
+    writeFechaEvaluacion_(cfg, t, f);
+    return { success: true, fechasEvaluacion: readFechasEvaluacion_(cfg) };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function setMultiKV_(sheet, key, values) {
@@ -1545,6 +1632,8 @@ function cloneSchoolYear(payload) {
     // Actualizar cursoEscolar en la Config del nuevo año (mantiene courses/docentes heredados)
     const newCfg = getOrCreateConfigIn_(newSS);
     upsertKV_(newCfg, 'cursoEscolar', newLabel);
+    // Las fechas de evaluación son de cada curso: el nuevo empieza sin ellas
+    TRIMESTRES_EVAL.forEach(function(t) { writeFechaEvaluacion_(newCfg, t, ''); });
 
     // Limpiar evaluaciones, observaciones, valoración, seguimientos e informes
     cleanYearSpreadsheet_(newSS);
