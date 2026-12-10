@@ -6751,7 +6751,9 @@
         { label: 'Copiar para Séneca', desc: 'Para pegarlo con la extensión de Chrome', icon: 'copy', action: copyForSeneca },
         { label: 'Importar en esta ficha…', desc: 'Pega un programa o una evaluación copiada de Séneca', icon: 'upload', action: importIntoCurrent },
         { label: 'Imprimir…', icon: 'printer', action: openPrintOptions }
-      ].concat(state.isNew ? [] : [
+      ].concat(modoEvaluar() ? [
+        { label: 'Valorar objetivos según indicadores (' + trimActivo + ')', desc: 'Pone la valoración sugerida en los objetivos sin valorar', icon: 'check', action: valorarObjetivosSugeridos }
+      ] : []).concat(state.isNew ? [] : [
         { label: 'Versiones anteriores…', desc: 'Cómo estaba la ficha antes de cada guardado', icon: 'history', action: openVersiones }
       ]).concat(movil ? ['sep',
         { label: 'Tema: ' + THEME_LABELS[getThemePref()], desc: 'Automático, claro u oscuro', icon: 'sun', action: cycleTheme },
@@ -8202,6 +8204,41 @@
       var pick = document.querySelector('.eval-pick[data-objeval="' + objId + '|' + trimActivo + '"]');
       var on = pick && pick.querySelector('.eval-btn[aria-pressed="true"]');
       if (on) on.focus();
+    }
+
+    // «Más» → «Valorar objetivos según indicadores»: en el trimestre activo, pone la valoración sugerida
+    // en los objetivos SIN valorar que tienen todos sus indicadores valorados. Nunca cambia una valoración
+    // ya puesta. Un único pushUndo: Ctrl+Z y el «Deshacer» del aviso lo deshacen todo.
+    function valorarObjetivosSugeridos() {
+      var t = trimActivo, key = 'eval' + t;
+      var hechos = [], distintos = 0, incompletos = 0;
+      state.areas.forEach(function(a) {
+        a.objectives.forEach(function(o) {
+          if (!(o.indicators || []).length) return;
+          var p = valoracionPropuesta(o, t);
+          if (!p.valor) { if (!o[key]) incompletos++; return; }
+          if (!o[key]) hechos.push({ obj: o, valor: p.valor });
+          else if (o[key] !== p.valor) distintos++;
+        });
+      });
+      var extra = [];
+      if (incompletos) extra.push(incompletos + (incompletos === 1 ? ' sin todos los indicadores valorados' : ' sin todos sus indicadores valorados'));
+      if (distintos) extra.push(distintos + (distintos === 1 ? ' ya tenía otra valoración (no se cambia)' : ' ya tenían otra valoración (no se cambian)'));
+      if (!hechos.length) {
+        showToast('No hay objetivos que valorar en el ' + t + (extra.length ? ': ' + extra.join(' · ') : ''), 'info', { duration: 8000 });
+        return;
+      }
+      pushUndo();
+      hechos.forEach(function(h) {
+        h.obj[key] = h.valor;
+        paintEvalPick(document.querySelector('.eval-pick[data-objeval="' + h.obj.id + '|' + t + '"]'), h.valor);
+        refreshObjFoot(h.obj);
+      });
+      markDirty();
+      var n = hechos.length;
+      showToast((n === 1 ? '1 objetivo valorado' : n + ' objetivos valorados') + ' en el ' + t + ' según sus indicadores' +
+        (extra.length ? ' · ' + extra.join(' · ') : '') + '. Revísalos y guarda', 'success',
+        { action: 'Deshacer', onAction: undo, duration: 10000 });
     }
 
     // Rellena solo los indicadores vacíos del trimestre activo con la valoración del anterior.
